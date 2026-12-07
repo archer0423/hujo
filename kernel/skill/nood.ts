@@ -393,6 +393,8 @@ export interface StatefulWrapper {
   isState(s: State): boolean;
   /** 索引 */
   index: number;
+  /** 节点 */
+  node: Node;
 }
 
 /** 状态化按钮配置 */
@@ -524,7 +526,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
 
   syncState(state);
 
-  return { getState, setState, nextState, removeState, isState, index };
+  return { getState, setState, nextState, removeState, isState, index, node };
 }
 
 /** 标签页配置 */
