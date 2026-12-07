@@ -26,7 +26,7 @@ export interface GuiApsectApi<Options extends KnotOptions> extends KnotApi<Optio
    * @param view 视图
    * @param struct 视图结构构造
    */
-  didOpen(view: GuiViewApi): Promise<void>;
+  didOpen(view: GuiViewApi, args?: any): Promise<void>;
   /**
    * 关闭视图前置校验
    * @param view 视图

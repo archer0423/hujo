@@ -28,8 +28,10 @@ export interface GuiViewApi {
   readonly logger: JournalLogger;
   /** 构建视图结构 */
   build(): void;
+  /** 准备视图 */
+  prepare(): void;
   /** 打开视图 */
-  open(args?: Record<string, unknown>): Promise<void>;
+  open(): Promise<void>;
   /** 尝试关闭视图（自身） */
   close(): Promise<boolean>;
   /** 视图聚焦 */

@@ -334,8 +334,8 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
     if (this.__lru.has(uri)) {
       const page = this.__lru.get(uri)!;
       this.__lru.delete(uri);
-      await layerInst.didOpen(page);
-      await page.open(args);
+      await layerInst.didOpen(page, args);
+      await page.open();
       return Promise.resolve(true);
     }
 
@@ -357,8 +357,8 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
     SetProperty(page, 'alias', alias);
     SetProperty(page, 'layer', layer);
 
-    await layerInst.didOpen(page);
-    await page.open(args);
+    await layerInst.didOpen(page, args);
+    await page.open();
 
     return Promise.resolve(true);
   }

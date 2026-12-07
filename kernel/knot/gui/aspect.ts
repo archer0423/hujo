@@ -63,13 +63,15 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
   public abstract preOpen(uri: CargoGuiURI): Promise<boolean>;
   public abstract preClose(view: GuiViewApi): Promise<boolean>;
 
-  public async didOpen(view: GuiViewApi): Promise<void> {
+  public async didOpen(view: GuiViewApi, args?: any): Promise<void> {
     // 添加视图：视图动画与预备
     const id = ++this.__id;
     SetProperty(view, 'id', id);
+    SetProperty(view, '_args', args);
     this._openList.set(id, view);
     this._root.addChild(view.root);
     view.build();
+    view.prepare();
     await this._onDidOpenBegan(view);
     await view.onEnterBegan();
     await view.onEnterEnded();

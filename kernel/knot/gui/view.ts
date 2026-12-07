@@ -117,20 +117,9 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
     }
   }
 
-  protected _init(): void {
-    this._presenter.init();
-  }
+  public prepare(): void {}
 
-  protected _prepare(args?: any): void {}
-
-  protected _deinit(): void {
-    this._presenter.deinit();
-  }
-
-  public async open(args?: Record<string, unknown>): Promise<void> {
-    this._args = args;
-    this._prepare(args);
-  }
+  public async open(): Promise<void> {}
 
   public async close(): Promise<boolean> {
     const promise = ioc.resolve(Gui).close(this);
@@ -144,6 +133,14 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
 
   public blur(): void {
     this._presenter.blur();
+  }
+
+  protected _init(): void {
+    this._presenter.init();
+  }
+
+  protected _deinit(): void {
+    this._presenter.deinit();
   }
 
   public async onEnterBegan(): Promise<void> {}
@@ -163,7 +160,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   /** 视图呈现器 */
   protected _presenter!: GuiPresenter<this>;
   /** 入参 */
-  protected _args: Record<string, unknown> | undefined;
+  protected _args?: any;
 
   // private
 
