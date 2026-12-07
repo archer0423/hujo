@@ -335,44 +335,101 @@ const hero = app.cargo.instantiate('resources@prefabs/hero#prefab');
 
 ### GUI 视图
 
+一个视图需要**两处登记**：
+
+1. 预制体登记为资产（`app.registry`）；
+2. 视图信息登记到 `app.gui`（别名、层级、View / Presenter 工厂、视图结构）。
+
+`open()` 会同时校验两处，任一处缺失都会直接返回 `false`。
+
+**视图结构**（推荐由工具生成到独立文件，便于收窄类型）：
+
 ```ts
-import { Label } from 'cc';
+// login.schema.ts
+import { Button, Label } from 'cc';
 
-import { GuiPresenter, GuiView } from 'db://hujo/knot/gui/view';
-import { GuiLayer } from 'db://hujo/knot/gui/gui.typings';
+import { GuiSchema, GuiStructSchema } from 'db://hujo/knot/gui/gui.typings';
 
-class LoginView extends GuiView<{ title: Label }> {
-  build() {
-    super.build();
-    this.bindClicker(this.root.getChildByPath('Panel/Submit')!, 'submit');
-  }
+export interface LoginSchema extends GuiSchema {
+  title: Label;
+  submit: Button;
 }
 
-class LoginPresenter extends GuiPresenter<LoginView> {
+export const LOGIN_SCHEMA = {
+  title: ['Panel/Title', Label],
+  submit: ['Panel/Submit', Button],
+} as GuiStructSchema;
+```
+
+**View**（节点绑定写在 `_init()` / `_deinit()`，最后调用 `super` 触发 Presenter 生命周期）：
+
+```ts
+// login.view.ts
+import { GuiView } from 'db://hujo/knot/gui/view';
+
+import { LoginSchema } from './login.schema';
+
+export class LoginView extends GuiView<LoginSchema> {
+  protected override _init(): void {
+    this.bindClicker(this._schema.submit, 'submit');
+    super._init();
+  }
+
+  protected override _deinit(): void {
+    this.unbindClicker(this._schema.submit, 'submit');
+    super._deinit();
+  }
+}
+```
+
+**Presenter**：
+
+```ts
+// login.presenter.ts
+import { GuiPresenter } from 'db://hujo/knot/gui/view';
+
+import { LoginView } from './login.view';
+
+export class LoginPresenter extends GuiPresenter<LoginView> {
   init() {}
   deinit() {}
 
-  onClick(code: string) {
+  override onClick(code: string): void {
+    super.onClick(code); // 保留框架的点击日志
     if (code === 'submit') {
       this.view.close();
     }
   }
 }
+```
 
+**登记并打开**：
+
+```ts
+import { GuiLayer } from 'db://hujo/knot/gui/gui.typings';
+
+const LOGIN_URI = 'resources@prefabs/login#prefab';
+
+// 1. 登记预制体资产
+app.registry.register({ uri: LOGIN_URI, ttl: 60_000 });
+
+// 2. 登记视图信息
 app.gui.register({
-  uri: 'resources@prefabs/login#prefab',
-  alias: 'login',
+  uri: LOGIN_URI,
+  alias: 'screen:login',
   layer: GuiLayer.Screen,
-  lru: true,
+  lru: true, // 关闭后进入 LRU 缓存复用；false 则关闭即释放
   view: LoginView,
   presenter: LoginPresenter,
-  schema: {
-    title: ['Panel/Title', Label],
-  },
+  schema: LOGIN_SCHEMA,
 });
 
-await app.gui.open('resources@prefabs/login#prefab', { from: 'home' });
+// 3. 打开（第二个参数会作为入参传给层级，视图内可通过 _args 读取）
+await app.gui.open(LOGIN_URI, { from: 'home' });
 ```
+
+> - 视图多时建议用一张 `VIEW` 常量表集中维护，再 `app.gui.registerBatch(VIEW)` 一次性登记。
+> - `app.gui.back()` 关闭当前栈顶视图，`app.gui.closeLayer(GuiLayer.Popup)` 关闭整层。
 
 ### 定时器
 
