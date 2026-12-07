@@ -122,12 +122,6 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
     }
 
     const promise = this.__open(uri, args);
-    promise.then((ok) => {
-      if (ok) {
-        this.refreshMask();
-      }
-      this.__requests.delete(uri);
-    });
     this.__requests.set(uri, promise);
     return promise;
   }
@@ -158,7 +152,6 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
 
     // 聚焦到下一个顶层视图
     this.focus();
-    this.refreshMask();
 
     return Promise.resolve(true);
   }
@@ -336,6 +329,7 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
       this.__lru.delete(uri);
       await layerInst.didOpen(page, args);
       await page.open();
+      this.__requests.delete(uri);
       return Promise.resolve(true);
     }
 
@@ -359,6 +353,7 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
 
     await layerInst.didOpen(page, args);
     await page.open();
+    this.__requests.delete(uri);
 
     return Promise.resolve(true);
   }

@@ -70,6 +70,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
     SetProperty(view, '_args', args);
     this._openList.set(id, view);
     this._root.addChild(view.root);
+    this.gui.refreshMask();
     view.build();
     view.prepare();
     await this._onDidOpenBegan(view);
@@ -88,6 +89,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
     await view.onExitEnded();
     await this._onDidCloseEnded(view);
     view.root.removeFromParent();
+    this.gui.refreshMask();
 
     return Promise.resolve(view);
   }
