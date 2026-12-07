@@ -130,7 +130,7 @@ export class JournalLogger {
         console,
         `%c ${label} ${date} ${this.trait} > %c${title}`,
         `color:${color};`,
-        `color:inherit;font-weight:bold;`,
+        `color:${color};font-weight:bold;`,
         ...args,
       );
     } else {
