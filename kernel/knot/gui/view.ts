@@ -32,7 +32,9 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
    * 按钮点击
    * @param code 代码
    */
-  public onClick(code: string): void {}
+  public onClick(code: string): void {
+    this.logger.debug(`${this.view.alias} -> ${code}`);
+  }
 
   /** 视图聚焦 */
   public focus() {}
