@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { assetManager, instantiate, Asset, Node, Prefab } from 'cc';
+import { Asset, assetManager, instantiate, Node, Prefab, Sprite, SpriteAtlas } from 'cc';
 
 import { Knot, KnotApi, KnotOptions } from '../../core/knot';
 import { Now } from '../../skill/datetime';
@@ -37,6 +37,18 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   getURI(asset: Asset): string | undefined;
   /** 已缓存的资产标识 */
   keys(): string[];
+  /**
+   * 设置图片
+   * @param img 图片组件
+   * @param frameName 精灵帧
+   * @param atlasName 图集
+   */
+  setImage(img: Sprite, frameName: CargoURI | string, atlasName?: CargoURI): void;
+  /**
+   * 回收图片
+   * @param img 图片组件
+   */
+  unsetImage(img: Sprite): void;
   /**
    * 给宿主分配资产 (增持引用)
    * @param uri 资产标识
@@ -158,6 +170,41 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
 
   public keys() {
     return [...this.__items.keys()];
+  }
+
+  public setImage(img: Sprite, frameName: CargoURI | string, atlasName?: CargoURI) {
+    if (atlasName) {
+      if (this.has(atlasName)) {
+        const atlas = this.get(atlasName) as CargoDigest;
+        const frame = (atlas.asset as SpriteAtlas).getSpriteFrame(frameName);
+        if (frame) {
+          img.spriteFrame = frame;
+          this.alloc(atlasName, img, 'spriteAtlas');
+        }
+      } else {
+        this.load(atlasName).then((ok) => {
+          if (!ok) return;
+          this.setImage(img, frameName, atlasName);
+        });
+      }
+    } else {
+      if (this.has(frameName as CargoURI)) {
+        this.alloc(frameName as CargoURI, img, 'spriteFrame');
+      } else {
+        this.load(frameName as CargoURI).then((ok) => {
+          if (!ok) return;
+          this.setImage(img, frameName);
+        });
+      }
+    }
+  }
+
+  public unsetImage(img: Sprite) {
+    if (img.spriteAtlas?.isValid) {
+      this.free(img, 'spriteAtlas');
+    } else {
+      this.free(img, 'spriteFrame');
+    }
   }
 
   public alloc<T extends Asset, H extends object, K extends keyof H>(
