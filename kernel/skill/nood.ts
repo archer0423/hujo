@@ -15,6 +15,7 @@ import {
   Camera,
   Canvas,
   Component,
+  Constructor,
   dragonBones,
   EditBox,
   Graphics,
@@ -116,6 +117,16 @@ export interface UiProps {
   body2d: RigidBody2D;
 
   [k: string]: Component;
+}
+
+/**
+ * 附加组件（获取节点上的唯一组件，如果不存在则添加新的实例）
+ * @param node 节点
+ * @param ctor 组件
+ * @returns 组件实例
+ */
+export function AttachComp<C extends Component>(node: Node, ctor: Constructor<C>) {
+  return node.getComponent(ctor) ?? node.addComponent(ctor);
 }
 
 /**

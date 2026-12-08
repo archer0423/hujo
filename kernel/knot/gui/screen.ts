@@ -7,11 +7,13 @@
  * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
  * Copyright (c) 2026 archer0423
  *******************************************/
-import { Widget } from 'cc';
+import { tween, UIOpacity, Vec3, Widget } from 'cc';
 
+import { AttachComp } from '../../skill/nood';
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
 import { GuiScreenApi, GuiScreenOptions } from './screen.typings';
+import { GuiView } from './view';
 import { GuiViewApi } from './view.typings';
 
 /** 全屏窗口层结点 */
@@ -39,6 +41,38 @@ export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiSc
 
   public override async preClose(view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
+  }
+
+  public onEnter(view: GuiView): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const root = view.root;
+      const opa = AttachComp(root, UIOpacity);
+      root.setScale(0.8, 0.8, 1);
+      opa.opacity = 0;
+      tween({})
+        .parallel(
+          tween(root).to(0.25, { scale: new Vec3(1.0, 1.0, 1) }, { easing: 'backOut' }),
+          tween(opa).to(0.25, { opacity: 255 }, { easing: 'smooth' }),
+        )
+        .call(() => resolve())
+        .start();
+    });
+  }
+
+  public onExit(view: GuiView): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const root = view.root;
+      const opa = AttachComp(root, UIOpacity);
+      root.setScale(1.0, 1.0, 1);
+      opa.opacity = 255;
+      tween({})
+        .parallel(
+          tween(root).to(0.25, { scale: new Vec3(0.8, 0.8, 1) }, { easing: 'backIn' }),
+          tween(opa).to(0.25, { opacity: 0 }, { easing: 'smooth' }),
+        )
+        .call(() => resolve())
+        .start();
+    });
   }
 
   // protected
