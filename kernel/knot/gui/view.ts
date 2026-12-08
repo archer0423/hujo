@@ -28,6 +28,9 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
   /** 反初始化 */
   public abstract deinit(): void;
 
+  /** 视图准备就绪 */
+  public prepare() {}
+
   /**
    * 按钮点击
    * @param code 代码
@@ -119,7 +122,9 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
     }
   }
 
-  public prepare(): void {}
+  public prepare(): void {
+    this._presenter.prepare();
+  }
 
   public async open(): Promise<void> {}
 
