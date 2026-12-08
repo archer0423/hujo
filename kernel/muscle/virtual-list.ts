@@ -122,6 +122,14 @@ export class VirtualList<TData = any> extends Muscle {
     return Math.max(0, this._totalHeight - this._viewportHeight);
   }
 
+  public cleanup() {
+    this._recycleAll();
+    for (const [idx, node] of this._pool.entries()) {
+      node.destroy();
+    }
+    this._pool = [];
+  }
+
   // protected
 
   protected override onLoad(): void {
@@ -137,6 +145,7 @@ export class VirtualList<TData = any> extends Muscle {
   }
 
   protected override onDestroy(): void {
+    this.cleanup();
     this._unregisterEvents();
   }
 
