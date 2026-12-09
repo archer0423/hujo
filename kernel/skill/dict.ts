@@ -57,6 +57,12 @@ export function IsUnsafeProperty(prop: PropertyKey): boolean {
   return prop === '__proto__' || prop === 'constructor' || prop === 'prototype';
 }
 
+/** 获取自有属性 */
+export function GetProperty<T>(d: Dict, p: PropertyKey) {
+  if (!IsOwnProperty(d, p)) throw `${String(p)} 不是自有属性`;
+  return d[p] as T;
+}
+
 /**
  * 设置属性
  * @param d 字典
