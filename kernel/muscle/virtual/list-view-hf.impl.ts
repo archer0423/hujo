@@ -10,6 +10,7 @@
 
 import { _decorator, Node, UITransform } from 'cc';
 
+import { Clamp } from '../../skill/digit';
 import { ListView } from './list-view';
 
 const { ccclass } = _decorator;
@@ -53,5 +54,36 @@ export abstract class HorizontalForwardListView extends ListView {
 
   protected override _getScrollDelta(x: number, y: number): number {
     return x * 0.1;
+  }
+
+  protected override _clampSrollOffset(offset: number): number {
+    return Clamp(-offset, -this._getMaxScrollOffset(), 0);
+  }
+
+  protected override _isBounceStart() {
+    return this._scrollOffset > 0;
+  }
+
+  protected override _isBounceEnd(): boolean {
+    return this._scrollOffset < -this._getMaxScrollOffset();
+  }
+
+  protected override _onBounceStart(dt: number): void {
+    const diff = -this._scrollOffset;
+    this._scrollOffset += diff * Math.min(1, this._options.bounce! * dt * 0.1);
+    if (Math.abs(this._scrollOffset) < 0.2) this._scrollOffset = 0;
+    this._velocity = 0;
+  }
+
+  protected override _onBounceEnd(dt: number): void {
+    const maxOffset = this._getMaxScrollOffset();
+    const diff = -maxOffset - this._scrollOffset;
+    this._scrollOffset += diff * Math.min(1, this._options.bounce! * dt * 0.1);
+    if (Math.abs(this._scrollOffset + maxOffset) < 0.2) this._scrollOffset = -maxOffset;
+    this._velocity = 0;
+  }
+
+  public override getViewStartIndex(): number {
+    return this._findStartIndex(this._scrollOffset);
   }
 }

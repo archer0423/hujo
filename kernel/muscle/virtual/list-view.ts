@@ -67,7 +67,7 @@ export abstract class ListView extends Muscle {
    */
   public append(...items: any[]) {
     this._data.push(...items);
-    this._dirtyLayout = true;
+    this.refresh();
   }
 
   /**
@@ -76,7 +76,7 @@ export abstract class ListView extends Muscle {
    */
   public remove(...items: number[]) {
     RemoveIndices(this._data, RemoveDuplicates(items) as number[]);
-    this._dirtyLayout = true;
+    this.refresh();
   }
 
   /**
@@ -86,7 +86,7 @@ export abstract class ListView extends Muscle {
    */
   public insert(index: number, ...items: any[]) {
     this._data.splice(index, 0, items);
-    this._dirtyLayout = true;
+    this.refresh();
   }
 
   /**
@@ -95,6 +95,14 @@ export abstract class ListView extends Muscle {
   public clear() {
     this._data = [];
     this._recycleAll();
+    this.refresh();
+  }
+
+  /** 强制刷新 */
+  public refresh() {
+    this._rebuild(0);
+    this._dirtyLayout = true;
+    this._refreshVisible(true);
   }
 
   /**
@@ -109,13 +117,13 @@ export abstract class ListView extends Muscle {
     if (duration === 0) {
       const clamped = Clamp(index, 0, this._data.length - 1);
       const target = this._itemLocs[clamped] ?? 0;
-      this._scrollOffset = Clamp(target, 0, this._getMaxScrollOffset());
+      this._scrollOffset = this._clampSrollOffset(target);
       this._velocity = 0;
       this._refreshVisible(false);
     } else {
       const clamped = Clamp(index, 0, this._data.length - 1);
       const target = this._itemLocs[clamped] ?? 0;
-      const offset = Clamp(target, 0, this._getMaxScrollOffset());
+      const offset = this._clampSrollOffset(target);
       this._velocity = 0;
       tween({ offset: this._scrollOffset })
         .to(
@@ -148,6 +156,14 @@ export abstract class ListView extends Muscle {
    */
   public scrollToEnd(duration: number = 0) {
     this.scrollTo(this._data.length - 1, duration);
+  }
+
+  /** 获取视图开始处的子项索引 */
+  public abstract getViewStartIndex(): number;
+
+  /** 获取视图结束处的子项索引 */
+  public getViewEndIndex(): number {
+    return this._findEndIndex(this._getViewEnd());
   }
 
   // protected
@@ -243,22 +259,15 @@ export abstract class ListView extends Muscle {
     }
 
     if (!this._isDragging) {
-      const maxOffset = this._getMaxScrollOffset();
       let moved = false;
 
       // 超界弹性回弹
-      const { friction, bounce } = this._options;
-      if (this._scrollOffset < 0) {
-        const diff = 0 - this._scrollOffset;
-        this._scrollOffset += diff * Math.min(1, bounce! * dt * 0.1);
-        if (Math.abs(this._scrollOffset) < 0.2) this._scrollOffset = 0;
-        this._velocity = 0;
+      const { friction } = this._options;
+      if (this._isBounceStart()) {
+        this._onBounceStart(dt);
         moved = true;
-      } else if (this._scrollOffset > maxOffset) {
-        const diff = maxOffset - this._scrollOffset;
-        this._scrollOffset += diff * Math.min(1, bounce! * dt * 0.1);
-        if (Math.abs(this._scrollOffset - maxOffset) < 0.2) this._scrollOffset = maxOffset;
-        this._velocity = 0;
+      } else if (this._isBounceEnd()) {
+        this._onBounceEnd(dt);
         moved = true;
       } else if (Math.abs(this._velocity) > 0.5) {
         this._scrollOffset += this._velocity * dt;
@@ -271,16 +280,28 @@ export abstract class ListView extends Muscle {
       if (moved) {
         this._refreshVisible(false);
       }
-
-      super.lateUpdate?.(dt);
     }
+
+    super.lateUpdate?.(dt);
   }
+
+  /** 是否符合开始处回弹 */
+  protected abstract _isBounceStart(): boolean;
+
+  /** 是否符合结束处回弹 */
+  protected abstract _isBounceEnd(): boolean;
+
+  /** 开始处回弹 */
+  protected abstract _onBounceStart(dt: number): void;
+
+  /** 结束处回弹 */
+  protected abstract _onBounceEnd(dt: number): void;
 
   /** 回填激活节点的真实高度，并修正后续坐标与视口锚点防跳动 */
   protected _measureAndAdjustActiveItems() {
     let minChangedIndex = Infinity;
     let anchorDelta = 0;
-    const anchorIndex = this._findStartIndex(this._scrollOffset);
+    const anchorIndex = this._findStartIndex(-this._scrollOffset);
     for (const [idx, node] of this._activeNodes.entries()) {
       const itemComp = node.getComponent(ListItem) || node.getComponentInChildren(ListItem);
       if (!itemComp) continue;
@@ -322,10 +343,8 @@ export abstract class ListView extends Muscle {
       return;
     }
 
-    const viewStart = this._scrollOffset;
-    const viewEnd = this._getViewEnd();
-    const rawStart = this._findStartIndex(viewStart);
-    const rawEnd = this._findEndIndex(viewEnd);
+    const rawStart = this.getViewStartIndex();
+    const rawEnd = this.getViewEndIndex();
     const startIdx = Math.max(0, rawStart - this._options.buffer!);
     const endIdx = Math.min(len - 1, rawEnd + this._options.buffer!);
 
@@ -547,6 +566,9 @@ export abstract class ListView extends Muscle {
     this._velocity = 0;
     this._refreshVisible(false);
   }
+
+  /** 截断偏移值 */
+  protected abstract _clampSrollOffset(offset: number): number;
 
   /**
    * 获取触点移动距离
