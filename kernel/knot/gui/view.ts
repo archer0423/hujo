@@ -29,7 +29,7 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
   public abstract deinit(): void;
 
   /** 视图准备就绪 */
-  public prepare() {}
+  public ready() {}
 
   /**
    * 按钮点击
@@ -122,9 +122,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
     }
   }
 
-  public prepare(): void {
-    this._presenter.prepare();
-  }
+  public prepare(): void {}
 
   public async open(): Promise<void> {}
 
@@ -152,7 +150,9 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
 
   public async onEnterBegan(): Promise<void> {}
 
-  public async onEnterEnded(): Promise<void> {}
+  public async onEnterEnded(): Promise<void> {
+    this._presenter.ready();
+  }
 
   public async onExitBegan(): Promise<void> {}
 
