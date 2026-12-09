@@ -37,7 +37,7 @@ export abstract class HorizontalForwardListView extends ListView {
   }
 
   protected override _getViewEnd(): number {
-    return this._scrollOffset + this._vui.width;
+    return -this._scrollOffset + this._vui.width;
   }
 
   protected override _translate(i: number, node: Node): void {
@@ -84,6 +84,6 @@ export abstract class HorizontalForwardListView extends ListView {
   }
 
   public override getViewStartIndex(): number {
-    return this._findStartIndex(this._scrollOffset);
+    return this._findStartIndex(-this._scrollOffset);
   }
 }
