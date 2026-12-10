@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Asset, assetManager, instantiate, Node, Prefab, Sprite, SpriteAtlas } from 'cc';
+import { assetManager, instantiate, Asset, Node, Prefab, Sprite, SpriteAtlas } from 'cc';
 
 import { Knot, KnotApi, KnotOptions } from '../../core/knot';
 import { Now } from '../../skill/datetime';
@@ -55,11 +55,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
    * @param host 宿主
    * @param key 持有资产的键
    */
-  alloc<T extends Asset, H extends object, K extends keyof H>(
-    uri: CargoURI,
-    host: H,
-    key: K,
-  ): T | null;
+  alloc<T extends Asset, H extends object, K extends keyof H>(uri: CargoURI, host: H, key: K): T | null;
   /**
    * 从宿主回收资产 (减持引用)
    * @param host 宿主
@@ -80,11 +76,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
    * @param parallels 每批次并发数量
    * @param onprogress 进度更新回调
    */
-  loadBatch(
-    items: CargoURI[],
-    parallels?: number,
-    onprogress?: (curr: number, total: number) => void,
-  ): Promise<void>;
+  loadBatch(items: CargoURI[], parallels?: number, onprogress?: (curr: number, total: number) => void): Promise<void>;
   /** 中断资产加载 */
   abort(uri: CargoURI): void;
   /** 批量中断资产加载 */
@@ -138,13 +130,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
     }
 
     if (asset && asset.isValid) {
-      this.__items.set(uri, {
-        asset,
-        uri,
-        recent: Now(),
-        ref: 0,
-        ttl: this.registry.get(uri)!.ttl!,
-      });
+      this.__items.set(uri, { asset, uri, recent: Now(), ref: 0, ttl: this.registry.get(uri)!.ttl! });
       this.__lookup.set(asset, uri);
     } else {
       this.logger.warn(`无效的资产 >>> ${uri}`);
@@ -201,17 +187,14 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
 
   public unsetImage(img: Sprite) {
     if (img.spriteAtlas?.isValid) {
-      this.free(img, 'spriteAtlas');
+      this.free(img, 'spriteFrame');
     } else {
       this.free(img, 'spriteFrame');
     }
+    img.spriteFrame = null;
   }
 
-  public alloc<T extends Asset, H extends object, K extends keyof H>(
-    uri: CargoURI,
-    host: H,
-    key: K,
-  ): T | null {
+  public alloc<T extends Asset, H extends object, K extends keyof H>(uri: CargoURI, host: H, key: K): T | null {
     if (this.has(uri)) {
       // 减持旧资产
       this.free(host, key);
@@ -272,11 +255,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
     });
   }
 
-  public loadBatch(
-    items: CargoURI[],
-    parallels?: number,
-    onprogress?: (curr: number, total: number) => void,
-  ) {
+  public loadBatch(items: CargoURI[], parallels?: number, onprogress?: (curr: number, total: number) => void) {
     return new Promise<void>((resolve) => {
       let curr = 0;
       const total = items.length;
