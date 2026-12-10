@@ -128,3 +128,6 @@ export * from './muscle/virtual/list-view-vb.impl';
 export * from './muscle/virtual/list-item';
 export * from './muscle/virtual/list-item-h.impl';
 export * from './muscle/virtual/list-item-v.impl';
+export * from './muscle/virtual/table-box';
+export * from './muscle/virtual/table-box.typings';
+export * from './muscle/virtual/table-view';
