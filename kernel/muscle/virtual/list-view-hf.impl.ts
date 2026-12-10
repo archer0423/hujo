@@ -53,7 +53,7 @@ export abstract class HorizontalForwardListView extends ListView {
   }
 
   protected override _getScrollDelta(x: number, y: number): number {
-    return x * 0.1;
+    return -y * 0.1;
   }
 
   protected override _clampSrollOffset(offset: number): number {

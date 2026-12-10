@@ -8,7 +8,9 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { _decorator, EventMouse, EventTouch, game, Layers, Node, tween, UITransform } from 'cc';
+import {
+  _decorator, game, tween, EventMouse, EventTouch, Layers, Node, UITransform,
+} from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { Cargo } from '../../knot/cargo/cargo';
@@ -50,7 +52,7 @@ export abstract class ListView extends Muscle {
     this._rebuild(0);
 
     if (keepScroll) {
-      this._scrollOffset = Clamp(prevOffset, 0, this._getMaxScrollOffset());
+      this._scrollOffset = this._clampSrollOffset(prevOffset);
     } else {
       this._scrollOffset = 0;
       this._velocity = 0;
@@ -135,8 +137,8 @@ export abstract class ListView extends Muscle {
               this._scrollOffset = target!.offset;
               this._velocity = 0;
               this._refreshVisible(false);
-            },
-          },
+            }
+          }
         )
         .start();
     }
@@ -324,7 +326,7 @@ export abstract class ListView extends Muscle {
     if (minChangedIndex < Infinity) {
       this._rebuild(minChangedIndex);
       if (Math.abs(anchorDelta) > 0.5) {
-        this._scrollOffset = Math.max(0, this._scrollOffset + anchorDelta);
+        this._scrollOffset = this._clampSrollOffset(this._scrollOffset + anchorDelta);
       }
       this._refreshVisible(false);
     }
@@ -523,24 +525,12 @@ export abstract class ListView extends Muscle {
    */
   protected _onTouchMove(event: EventTouch) {
     if (!this.__loaded) return;
-
     if (!this._isDragging) return;
+
     const { x, y } = event.getUILocation();
     const delta = this._getMoveDelta(x, y);
+    this._scrollByDelta(delta);
     this._lastTouch = [x, y];
-
-    const maxOffset = this._getMaxScrollOffset();
-    // 边界阻尼
-    if ((this._scrollOffset <= 0 && delta < 0) || (this._scrollOffset >= maxOffset && delta > 0)) {
-      this._scrollOffset -= delta * 0.35;
-    } else {
-      this._scrollOffset -= delta;
-    }
-
-    const dt = Math.max(game.deltaTime, 1 / this._options.bounce!);
-    this._velocity = (-delta / dt) * 0.65 + this._velocity * 0.35;
-
-    this._refreshVisible(false);
   }
 
   /**
@@ -562,8 +552,25 @@ export abstract class ListView extends Muscle {
     const scrollX = event.getScrollX();
     const scrollY = event.getScrollY();
     const delta = this._getScrollDelta(scrollX, scrollY);
-    this._scrollOffset = Clamp(this._scrollOffset - delta, 0, this._getMaxScrollOffset());
-    this._velocity = 0;
+    this._scrollByDelta(delta);
+  }
+
+  /**
+   * 滑动指定距离
+   * @param delta 移动距离
+   */
+  protected _scrollByDelta(delta: number) {
+    const maxOffset = this._getMaxScrollOffset();
+    // 边界阻尼
+    if ((this._scrollOffset <= 0 && delta < 0) || (this._scrollOffset >= maxOffset && delta > 0)) {
+      this._scrollOffset -= delta * 0.35;
+    } else {
+      this._scrollOffset -= delta;
+    }
+
+    const dt = Math.max(game.deltaTime, 1 / this._options.bounce!);
+    this._velocity = (-delta / dt) * 0.65 + this._velocity * 0.35;
+
     this._refreshVisible(false);
   }
 

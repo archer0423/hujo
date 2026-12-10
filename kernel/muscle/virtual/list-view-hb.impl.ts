@@ -7,6 +7,7 @@
  * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
  * Copyright (c) 2026 archer0423
  *******************************************/
+
 import { _decorator, Node, UITransform } from 'cc';
 
 import { Clamp } from '../../skill/digit';
@@ -36,7 +37,7 @@ export abstract class HorizontalBackwardListView extends ListView {
   }
 
   protected override _getViewEnd(): number {
-    return this._scrollOffset - this._vui.width;
+    return -this._scrollOffset + this._vui.width;
   }
 
   protected override _translate(i: number, node: Node): void {
@@ -48,23 +49,23 @@ export abstract class HorizontalBackwardListView extends ListView {
   }
 
   protected override _getMoveDelta(x: number, y: number): number {
-    return this._lastTouch[0] - x;
+    return x - this._lastTouch[0];
   }
 
   protected override _getScrollDelta(x: number, y: number): number {
-    return x * 0.1;
+    return y * 0.1;
   }
 
   protected override _clampSrollOffset(offset: number): number {
-    return Clamp(offset, 0, this._getMaxScrollOffset());
+    return Clamp(-offset, -this._getMaxScrollOffset(), 0);
   }
 
   protected override _isBounceStart() {
-    return this._scrollOffset < 0;
+    return this._scrollOffset > 0;
   }
 
   protected override _isBounceEnd(): boolean {
-    return this._scrollOffset > this._getMaxScrollOffset();
+    return this._scrollOffset < -this._getMaxScrollOffset();
   }
 
   protected override _onBounceStart(dt: number): void {
@@ -76,13 +77,13 @@ export abstract class HorizontalBackwardListView extends ListView {
 
   protected override _onBounceEnd(dt: number): void {
     const maxOffset = this._getMaxScrollOffset();
-    const diff = maxOffset - this._scrollOffset;
+    const diff = -maxOffset - this._scrollOffset;
     this._scrollOffset += diff * Math.min(1, this._options.bounce! * dt * 0.1);
-    if (Math.abs(this._scrollOffset - maxOffset) < 0.2) this._scrollOffset = maxOffset;
+    if (Math.abs(this._scrollOffset + maxOffset) < 0.2) this._scrollOffset = -maxOffset;
     this._velocity = 0;
   }
 
   public override getViewStartIndex(): number {
-    return this._findStartIndex(this._scrollOffset);
+    return this._findStartIndex(-this._scrollOffset);
   }
 }
