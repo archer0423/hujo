@@ -168,6 +168,30 @@ export abstract class ListView extends Muscle {
     return this._findEndIndex(this._getViewEnd());
   }
 
+  /** 摩擦系数 */
+  public get friction() {
+    return this._options.friction!;
+  }
+  public set friction(v: number) {
+    this._options.friction = Clamp(v, 0, 10);
+  }
+
+  /** 缓冲条数 */
+  public get buffer() {
+    return this._options.buffer!;
+  }
+  public set buffer(v: number) {
+    this._options.buffer = Clamp(v | 0, 0, 4);
+  }
+
+  /** 回弹系数 */
+  public get bounce() {
+    return this._options.bounce!;
+  }
+  public set bounce(v: number) {
+    this._options.bounce = Math.max(v | 0, 0);
+  }
+
   // protected
 
   /** 配置 */
@@ -205,10 +229,17 @@ export abstract class ListView extends Muscle {
 
   protected override onLoad(): void {
     this._options.paddings ??= [0, 0];
-    this._options.bounce ??= 64;
-    this._options.friction ??= 5;
-    this._options.buffer ??= 1;
     this._options.spacing ??= 10;
+    this._options.friction ??= 5;
+    this._options.bounce ??= 64;
+    this._options.buffer ??= 1;
+
+    this._options.paddings[0] = Math.max(this._options.paddings[0] | 0, 0);
+    this._options.paddings[1] = Math.max(this._options.paddings[1] | 0, 0);
+    this._options.spacing = Math.max(this._options.spacing | 0, 0);
+    this.friction = this._options.friction;
+    this.bounce = this._options.bounce;
+    this.buffer = this._options.buffer;
 
     const content = new Node('content');
     const cui = content.addComponent(UITransform);

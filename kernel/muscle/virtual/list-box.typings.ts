@@ -30,10 +30,18 @@ export interface ListBoxOptions<V extends ListView> {
   spacing?: number;
   /** 内边距 */
   paddings?: [number, number];
-  /** 缓冲条数 */
+  /**
+   * 缓冲条数
+   * @tip 指视图可见区域开始和结束处各自预留的子项数量，因此实际上有 `visibles + 2 * buffer` 个子项 */
   buffer?: number;
-  /** 阻尼系数 (值越大衰减越快) */
+  /**
+   * 摩擦系数
+   * @tip 值越大衰减越快
+   */
   friction?: number;
-  /** 回弹系数（值越大回弹越大） */
+  /**
+   * 回弹系数
+   * @tip 值越大回弹越厉害
+   */
   bounce?: number;
 }
