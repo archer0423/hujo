@@ -8,9 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import {
-  _decorator, game, tween, EventMouse, EventTouch, Layers, Node, UITransform,
-} from 'cc';
+import { _decorator, game, tween, EventMouse, EventTouch, Layers, Node, UITransform } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { Cargo } from '../../knot/cargo/cargo';
@@ -215,7 +213,7 @@ export abstract class ListView extends Muscle {
   /** 布局脏标记 */
   protected _dirtyLayout: boolean = false;
   /** 当前已激活的节点映射：dataIndex -> Node */
-  private _activeNodes: Map<number, Node> = new Map();
+  protected _activeNodes: Map<number, Node> = new Map();
   /** 对象池 */
   protected _pools: Map<string, Node[]> = new Map();
   /** 子项尺寸记录 */
@@ -255,13 +253,19 @@ export abstract class ListView extends Muscle {
     const cargo = ioc.resolve(Cargo);
     cargo.loadBatch(keys).then(() => {
       this.__loaded = true;
-      keys.forEach((key) => this._pools.set(key, [this._obtainNodeByUri(key, true)]));
-      Wait(() => {
-        this._prepare();
-        if (this._data) {
-          this.sync(this._data, false);
+      keys.forEach((key) => {
+        const items = [];
+        const prefills = this._options.buffer! + 2;
+        for (let i = 0; i < prefills; i++) {
+          items.push(this._obtainNodeByUri(key, true));
         }
-      }, 18);
+        this._pools.set(key, items);
+      });
+      this._prepare();
+      if (this._data) {
+        this.sync(this._data, false);
+      }
+      Wait(() => {}, 18);
     });
 
     super.onLoad?.();
