@@ -7,7 +7,7 @@
  * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
  * Copyright (c) 2026 archer0423
  *******************************************/
-import { Node } from 'cc';
+import { Button, Node } from 'cc';
 
 import { JournalLogger } from '../../core/journal';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
@@ -48,4 +48,25 @@ export interface GuiViewApi {
   onExitEnded(): Promise<void>;
   /** 点击到视图外部回调 */
   onHitOutside(): void;
+  /**
+   * 绑定按钮事件
+   * @param btn 按钮
+   * @param code 代码
+   */
+  bindClicker(btn: Button | Node, code: string): void;
+  /**
+   * 解绑按钮事件
+   * @param btn 按钮
+   */
+  unbindClicker(btn: Button | Node, code?: string): void;
+  /**
+   * 批量绑定按钮事件
+   * @param items 按钮序列
+   */
+  bindClickerBatch(items: [Button | Node, string][]): void;
+  /**
+   * 批量解绑按钮事件
+   * @param items 按钮序列
+   */
+  unbindClickerBatch(items: (Button | Node)[]): void;
 }

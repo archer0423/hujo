@@ -9,6 +9,10 @@
  *******************************************/
 
 import {
+  dragonBones,
+  js,
+  sp,
+  tween,
   AudioSource,
   BlockInputEvents,
   Button,
@@ -16,10 +20,8 @@ import {
   Canvas,
   Component,
   Constructor,
-  dragonBones,
   EditBox,
   Graphics,
-  js,
   Label,
   Layout,
   Mask,
@@ -33,20 +35,19 @@ import {
   ScrollView,
   Slider,
   Sorting2D,
-  sp,
   Sprite,
   TiledMap,
   TiledTile,
   Toggle,
   ToggleContainer,
-  tween,
   Tween,
   UITransform,
   VideoPlayer,
   WebView,
-  Widget,
+  Widget
 } from 'cc';
 
+import { journal } from '../core/journal';
 import { QuickInvoke } from './invoker';
 
 /** UI 组件别名 */
@@ -80,7 +81,7 @@ const uiPropsAlias: Record<string, string> = {
   Skeleton: 'spine',
   ArmatureDisplay: 'loong',
   Sorting2D: 'sorting2d',
-  RigidBody2D: 'body2d',
+  RigidBody2D: 'body2d'
 } as const;
 
 /** UI 组件 */
@@ -177,7 +178,7 @@ export function QuickBindClicker(
     validate?: () => boolean;
     /** 前置校验失败回调 */
     onValidationFail?: Function;
-  },
+  }
 ) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
@@ -278,27 +279,19 @@ export function QuickBindPressAction(
     validate?: () => boolean;
     /** 前置校验失败回调 */
     onValidationFail?: Function;
-  },
+  }
 ) {
   options.zoom ??= 0.98;
   options.duration ??= 0.1;
 
-  const { zoom, duration, alias, thisPtr, clicker, args, validate, onValidationFail, onResponse } =
-    options;
-  const target = node as Node & {
-    __auto_unbinder__?: Function;
-    __clickers__?: Map<string, Function>;
-  };
+  const { zoom, duration, alias, thisPtr, clicker, args, validate, onValidationFail, onResponse } = options;
+  const target = node as Node & { __auto_unbinder__?: Function; __clickers__?: Map<string, Function> };
   const clickers = (target.__clickers__ ??= new Map());
   const scaleF = node.getScale();
   const scaleT = node.getScale().multiplyScalar(zoom);
   const onStart = function () {
     Tween.stopAllByTag(777);
-    tween(node)
-      .tag(777)
-      .set({ scale: scaleF })
-      .to(duration, { scale: scaleT }, { easing: 'smooth' })
-      .start();
+    tween(node).tag(777).set({ scale: scaleF }).to(duration, { scale: scaleT }, { easing: 'smooth' }).start();
   };
   const onCancel = function () {
     Tween.stopAllByTag(778);
@@ -349,10 +342,7 @@ export function QuickBindPressAction(
  * @param alias 动作别名
  */
 export function QuickUnbindPressAction(node: Node, alias: string) {
-  const target = node as Node & {
-    __auto_unbinder__?: Function;
-    __clickers__?: Map<string, Function>;
-  };
+  const target = node as Node & { __auto_unbinder__?: Function; __clickers__?: Map<string, Function> };
   const clickers = target.__clickers__;
   if (clickers) {
     if (clickers.has(`${alias}#onStart`)) {
@@ -374,10 +364,7 @@ export function QuickUnbindPressAction(node: Node, alias: string) {
  * @param node 节点
  */
 export function QuickUnbindAllPressActions(node: Node) {
-  const target = node as Node & {
-    __auto_unbinder__?: Function;
-    __clickers__?: Map<string, Function>;
-  };
+  const target = node as Node & { __auto_unbinder__?: Function; __clickers__?: Map<string, Function> };
   const clickers = target.__clickers__;
   if (clickers) {
     for (const alias in clickers) {
@@ -455,7 +442,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     onPostResponse,
     validate,
     onValidationFail,
-    style,
+    style
   } = options;
   let state: State = initialState ?? 'inactive';
 
@@ -532,7 +519,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     thisPtr: undefined,
     onResponse,
     validate,
-    onValidationFail,
+    onValidationFail
   });
 
   syncState(state);
@@ -607,4 +594,36 @@ export function Tabbed(items: StatefulWrapper[], options: TabbedOptions): Tabbed
   }
 
   return { getTabIndex, setTabIndex };
+}
+
+/**
+ * 构建视图结构
+ * @param root 根节点
+ * @param struct 结构
+ * @returns
+ */
+export function BuildSchema(root: Node, struct: Record<string, [path: string, ctor: Constructor<Node | Component>]>) {
+  const schema: Record<string, Node | Component | undefined> = {};
+  for (const alias in struct) {
+    const [path, ctor] = struct[alias];
+    const name = js.getClassName(ctor);
+    const node = path === '' || path === '.' ? root : root.getChildByPath(path);
+    if (!node) {
+      schema[alias] = undefined;
+      journal.system.warn(`节点不存在 >>> ${alias} | ${path}`);
+      continue;
+    }
+    if (name === 'cc.Node') {
+      schema[alias] = node!;
+    } else {
+      const comp = node.getComponent(ctor as Constructor<Component>);
+      if (!comp) {
+        schema[alias] = undefined;
+        journal.system.warn(`组件不存在 >>> ${alias} | ${path}@${name}`);
+        continue;
+      }
+      schema[alias] = comp;
+    }
+  }
+  return schema;
 }
