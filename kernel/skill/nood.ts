@@ -44,7 +44,12 @@ import {
   UITransform,
   VideoPlayer,
   WebView,
-  Widget
+  Widget,
+  macro,
+  game,
+  EventTouch,
+  Vec2,
+  v2,
 } from 'cc';
 
 import { journal } from '../core/journal';
@@ -81,7 +86,7 @@ const uiPropsAlias: Record<string, string> = {
   Skeleton: 'spine',
   ArmatureDisplay: 'loong',
   Sorting2D: 'sorting2d',
-  RigidBody2D: 'body2d'
+  RigidBody2D: 'body2d',
 } as const;
 
 /** UI 组件 */
@@ -218,7 +223,7 @@ export function QuickBindClicker(
 /**
  * 快捷解绑按钮点击回调
  * @param btn 按钮
- * @param clicker 点击回调
+ * @param alias 别名
  */
 export function QuickUnbindClicker(btn: Button | Node, alias: string) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
@@ -253,6 +258,141 @@ export function QuickUnbindAllClickers(btn: Button | Node) {
   }
 }
 
+/** 长按回调接口 */
+export interface Holder {
+  (count: number, ...args: any[]): void;
+}
+
+/**
+ * 快捷绑定按钮的长按动作
+ * @param btn 按钮
+ * @param options 配置
+ */
+export function QuickBindHoldAction(
+  btn: Button | Node,
+  options: {
+    /** 回调别名 */
+    alias: string;
+    /** 按住回调 */
+    holder: Holder;
+    /** 回调 this 指向 */
+    thisPtr?: unknown;
+    /** 激活延迟 */
+    activation?: number;
+    /** 增量触发 */
+    increment?: number;
+    /** 入参 */
+    args?: any[];
+  }
+) {
+  const target = (btn instanceof Button ? btn.node : btn) as Node & {
+    __auto_unbinder__?: Function;
+    __holders__?: Map<string, Function>;
+  };
+  const holders = (target.__holders__ ??= new Map());
+  const { alias, thisPtr, holder, args, activation, increment } = {
+    activation: 0.3,
+    increment: 0.1,
+    ...options,
+  };
+
+  if (holders.has(`${alias}onStart`)) {
+    // 自动解绑同名回调
+    QuickUnbindHoldAction(btn, alias);
+  }
+
+  let elapsed: number = 0;
+  let count: number = 0;
+  let stopped = false;
+  let loc: Vec2 = v2();
+  const uit = target.getComponent(UITransform)!;
+  const timer = target.components[0];
+  function tick() {
+    elapsed += game.deltaTime;
+    if (elapsed - activation - increment > 0) {
+      elapsed -= increment;
+      QuickInvoke(holder, thisPtr, ++count, args);
+    }
+  }
+  function startTimer() {
+    timer.schedule(tick, 0, macro.REPEAT_FOREVER);
+    stopped = false;
+  }
+  function stopTimer() {
+    timer.unschedule(tick);
+    stopped = true;
+    elapsed = 0;
+    count = 0;
+  }
+  function onMoved(event: EventTouch) {
+    if (!stopped && !uit.hitTest(event.getLocation(loc))) {
+      stopTimer();
+    }
+  }
+
+  holders.set(`${alias}#onStart`, startTimer);
+  holders.set(`${alias}#onCancel`, stopTimer);
+  holders.set(`${alias}#onEnded`, stopTimer);
+  holders.set(`${alias}#onMoved`, onMoved);
+  holders.set(`${alias}#onLeave`, stopTimer);
+  target.on(Node.EventType.TOUCH_START, startTimer);
+  target.on(Node.EventType.TOUCH_CANCEL, stopTimer);
+  target.on(Node.EventType.TOUCH_END, stopTimer);
+  target.on(Node.EventType.TOUCH_MOVE, onMoved);
+  // target.on(Node.EventType.MOUSE_LEAVE, stopTimer);
+
+  if (!target.__auto_unbinder__) {
+    const unbinder = (target.__auto_unbinder__ = function () {
+      stopTimer();
+      delete target.__auto_unbinder__;
+      QuickUnbindAllHoldActions(target);
+    });
+    target.once(Node.EventType.NODE_DESTROYED, unbinder);
+  }
+}
+
+/**
+ * 快捷解绑按钮长按回动作
+ * @param btn 按钮
+ * @param clicker 点击回调
+ */
+export function QuickUnbindHoldAction(btn: Button | Node, alias: string) {
+  const target = (btn instanceof Button ? btn.node : btn) as Node & {
+    __auto_unbinder__?: Function;
+    __holders__?: Map<string, Function>;
+  };
+  const holders = target.__holders__;
+  if (holders && holders.has(`${alias}onStart`)) {
+    target.off(Node.EventType.TOUCH_START, holders.get(`${alias}#onStart`));
+    target.off(Node.EventType.TOUCH_END, holders.get(`${alias}#onEnded`));
+    target.off(Node.EventType.TOUCH_CANCEL, holders.get(`${alias}#onCancel`));
+    target.off(Node.EventType.TOUCH_MOVE, holders.get(`${alias}##onMoved`));
+    target.off(Node.EventType.MOUSE_LEAVE, holders.get(`${alias}#onLeave`));
+    holders.delete(alias);
+    if (holders.size === 0) {
+      delete target.__holders__;
+    }
+  }
+}
+
+/**
+ * 快捷解绑按钮所有的长按动作
+ * @param btn 按钮
+ */
+export function QuickUnbindAllHoldActions(btn: Button | Node) {
+  const target = (btn instanceof Button ? btn.node : btn) as Node & {
+    __auto_unbinder__?: Function;
+    __holders__?: Map<string, Function>;
+  };
+  const holders = target.__holders__;
+  if (holders) {
+    for (const alias in holders) {
+      QuickUnbindHoldAction(target, alias);
+    }
+    delete target.__holders__;
+  }
+}
+
 /**
  * 快捷绑定节点的点击动作
  * @param node 节点
@@ -284,14 +424,22 @@ export function QuickBindPressAction(
   options.zoom ??= 0.98;
   options.duration ??= 0.1;
 
-  const { zoom, duration, alias, thisPtr, clicker, args, validate, onValidationFail, onResponse } = options;
-  const target = node as Node & { __auto_unbinder__?: Function; __clickers__?: Map<string, Function> };
+  const { zoom, duration, alias, thisPtr, clicker, args, validate, onValidationFail, onResponse } =
+    options;
+  const target = node as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
   const clickers = (target.__clickers__ ??= new Map());
   const scaleF = node.getScale();
   const scaleT = node.getScale().multiplyScalar(zoom);
   const onStart = function () {
     Tween.stopAllByTag(777);
-    tween(node).tag(777).set({ scale: scaleF }).to(duration, { scale: scaleT }, { easing: 'smooth' }).start();
+    tween(node)
+      .tag(777)
+      .set({ scale: scaleF })
+      .to(duration, { scale: scaleT }, { easing: 'smooth' })
+      .start();
   };
   const onCancel = function () {
     Tween.stopAllByTag(778);
@@ -342,7 +490,10 @@ export function QuickBindPressAction(
  * @param alias 动作别名
  */
 export function QuickUnbindPressAction(node: Node, alias: string) {
-  const target = node as Node & { __auto_unbinder__?: Function; __clickers__?: Map<string, Function> };
+  const target = node as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
   const clickers = target.__clickers__;
   if (clickers) {
     if (clickers.has(`${alias}#onStart`)) {
@@ -364,7 +515,10 @@ export function QuickUnbindPressAction(node: Node, alias: string) {
  * @param node 节点
  */
 export function QuickUnbindAllPressActions(node: Node) {
-  const target = node as Node & { __auto_unbinder__?: Function; __clickers__?: Map<string, Function> };
+  const target = node as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
   const clickers = target.__clickers__;
   if (clickers) {
     for (const alias in clickers) {
@@ -442,7 +596,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     onPostResponse,
     validate,
     onValidationFail,
-    style
+    style,
   } = options;
   let state: State = initialState ?? 'inactive';
 
@@ -519,7 +673,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     thisPtr: undefined,
     onResponse,
     validate,
-    onValidationFail
+    onValidationFail,
   });
 
   syncState(state);
@@ -602,7 +756,10 @@ export function Tabbed(items: StatefulWrapper[], options: TabbedOptions): Tabbed
  * @param struct 结构
  * @returns
  */
-export function BuildSchema(root: Node, struct: Record<string, [path: string, ctor: Constructor<Node | Component>]>) {
+export function BuildSchema(
+  root: Node,
+  struct: Record<string, [path: string, ctor: Constructor<Node | Component>]>
+) {
   const schema: Record<string, Node | Component | undefined> = {};
   for (const alias in struct) {
     const [path, ctor] = struct[alias];
