@@ -116,6 +116,12 @@ export * from './skill/nood';
 export * from './skill/regexp';
 export * from './skill/watch';
 export * from './skill/web';
+export * from './skill/click';
+export * from './skill/hold';
+export * from './skill/hover';
+export * from './skill/press';
+export * from './skill/stateful';
+export * from './skill/tabbed';
 // muscle
 export * from './muscle/muscle';
 export * from './muscle/virtual/list-box';

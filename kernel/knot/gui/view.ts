@@ -1,22 +1,25 @@
-import { Button, Constructor, Node } from 'cc';
+/*******************************************
+ * ██╗  ██╗ ██╗   ██╗      ██╗  ██████╗
+ * ██║  ██║ ██║   ██║      ██║ ██╔═══██╗
+ * ███████║ ██║   ██║      ██║ ██║   ██║
+ * ██╔══██║ ██║   ██║ ██   ██║ ██║   ██║
+ * ██║  ██║ ╚██████╔╝ ╚█████╔╝ ╚██████╔╝
+ * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
+ * Copyright (c) 2026 archer0423
+ *******************************************/
+
+import { Constructor, Node } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { journal, JournalLogger } from '../../core/journal';
-import {
-  BuildSchema,
-  Click,
-  QuickBindClick,
-  QuickBindHold,
-  QuickBindPress,
-  QuickUnbindAllClick,
-  QuickUnbindAllHold,
-  QuickUnbindAllPress,
-  QuickUnbindClick,
-  QuickUnbindPress,
-} from '../../skill/nood';
 import { Gui } from './gui';
 import { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
-import { GuiViewApi, OneClick, OneHold, OnePress } from './view.typings';
+import { GuiViewApi, OneClick, OneHold, OneHover, OnePress } from './view.typings';
+import { QuickBindClick, QuickUnbindAllClick } from '../../skill/click';
+import { QuickBindHold, QuickUnbindAllHold } from '../../skill/hold';
+import { QuickBindHover, QuickUnbindAllHover } from '../../skill/hover';
+import { QuickBindPress, QuickUnbindAllPress } from '../../skill/press';
+import { BuildSchema } from '../../skill/nood';
 
 /**
  * Presenter (MVP:P)
@@ -59,11 +62,27 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
   }
 
   /**
+   * 按钮按下
+   * @param code 代码
+   */
+  protected _onPress(code: string): void {
+    this.logger.debug(`press: ${this.view.alias} -> ${code}`);
+  }
+
+  /**
    * 按钮长按
    * @param code 代码
    */
   protected _onHold(count: number, code: string) {
     this.logger.debug(`hold: ${this.view.alias} -> ${code} | ${count}`);
+  }
+
+  /**
+   * 按钮悬停
+   * @param code 代码
+   */
+  protected _onHover(hoverIn: boolean, code: string): void {
+    this.logger.debug(`hover: ${this.view.alias} -> ${code} | ${hoverIn}`);
   }
 
   /** 视图进入开始 */
@@ -126,12 +145,12 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   }
 
   public bindPress(...items: OnePress[]) {
-    const presenter = this._presenter as unknown as { _onClick: GuiPresenter<GuiView>['_onClick'] };
+    const presenter = this._presenter as unknown as { _onPress: GuiPresenter<GuiView>['_onPress'] };
     items.forEach(([btn, code, options]) => {
       options ??= {};
       QuickBindPress(btn, {
         alias: code,
-        clicker: presenter._onClick,
+        press: presenter._onPress,
         thisPtr: presenter,
         args: [code],
         ...options,
@@ -159,6 +178,22 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
 
   public unbindHold(...items: OneHold[0][]) {
     items.forEach((btn) => QuickUnbindAllHold(btn));
+  }
+
+  public bindHover(...items: OneHover[]) {
+    const presenter = this._presenter as unknown as { _onHover: GuiPresenter<GuiView>['_onHover'] };
+    items.forEach(([btn, code]) => {
+      QuickBindHover(btn, {
+        alias: code,
+        hover: presenter._onHover,
+        thisPtr: presenter,
+        args: [code],
+      });
+    });
+  }
+
+  public unbindHover(...items: OneHover[0][]) {
+    items.forEach((btn) => QuickUnbindAllHover(btn));
   }
 
   public setup(): void {

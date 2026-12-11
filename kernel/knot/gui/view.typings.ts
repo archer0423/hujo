@@ -7,11 +7,14 @@
  * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
  * Copyright (c) 2026 archer0423
  *******************************************/
+
 import { Button, Node } from 'cc';
 
 import { JournalLogger } from '../../core/journal';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { Click, ClickOptions, HoldOptions, PressOptions } from '../../skill/nood';
+import { ClickOptions } from '../../skill/click';
+import { HoldOptions } from '../../skill/hold';
+import { PressOptions } from '../../skill/press';
 
 /** 点击组 */
 export type OneClick = [
@@ -35,6 +38,9 @@ export type OneHold = [
   code: string,
   options?: Partial<Pick<HoldOptions, 'activation' | 'increment'>>,
 ];
+
+/** 悬停组 */
+export type OneHover = [btn: Button | Node, code: string];
 
 /** Gui 视图接口 */
 export interface GuiViewApi {
@@ -100,4 +106,14 @@ export interface GuiViewApi {
    * @param items 按钮序列
    */
   unbindHold(...items: OneHold[0][]): void;
+  /**
+   * 批量绑定按钮悬停事件
+   * @param items 按钮序列
+   */
+  bindHover(...items: OneHover[]): void;
+  /**
+   * 批量解绑按钮悬停事件
+   * @param items 按钮序列
+   */
+  unbindHover(...items: OneHover[0][]): void;
 }
