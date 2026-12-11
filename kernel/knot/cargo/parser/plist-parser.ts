@@ -109,7 +109,7 @@ function readDict(gen: Generator<Token>): Record<string, PlistValue> {
       continue;
     }
     if (lastKey !== null && !UNSAFE_DICT_KEYS.has(lastKey)) {
-      out[lastKey] = decodeXml((tok as any).value);
+      out[lastKey] = decodeXml((tok as { value: string }).value);
     }
     lastKey = null;
   }

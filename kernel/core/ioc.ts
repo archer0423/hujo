@@ -8,6 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
+import { Dict } from '../skill/dict';
 import { Knot, KnotCtor, KnotOptions } from './knot';
 
 /**
@@ -61,7 +62,7 @@ class IoC {
       for (const [trait, knot] of this.__knots) {
         // 挂载依赖
         knot.deps.forEach((dep) => {
-          (<any>knot)[dep] = this.resolve(dep);
+          (<Dict>knot)[dep] = this.resolve(dep);
         });
         // 连接结点
         const [ok, err] = await knot.attach();
@@ -86,7 +87,7 @@ class IoC {
       if (ok) {
         // 卸载依赖
         knot.deps.forEach((dep) => {
-          delete (<any>knot)[dep];
+          delete (<Dict>knot)[dep];
         });
         delete this.__appContext![trait];
       }

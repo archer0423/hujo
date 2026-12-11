@@ -9,6 +9,7 @@
  *******************************************/
 
 import { Label } from 'cc';
+import { Dict } from './dict';
 
 /**
  * 观察宿主数据变化
@@ -41,7 +42,7 @@ export function Watch<H extends object>(host: H, listener: (p: keyof H, v: any, 
 export function WatchProperty<H extends object>(
   host: H,
   property: keyof H,
-  listener: (v: any, o: any) => void,
+  listener: (v: any, o: any) => void
 ) {
   return Watch(host, (p, v, o) => {
     if (p === property) {
@@ -61,7 +62,7 @@ export function WatchMapping(master: object, salve: object, mappings: Record<str
   return Watch(master, (p, v) => {
     const key = mappings[p];
     if (key in salve) {
-      (<any>salve)[key] = v;
+      (<Dict>salve)[key] = v;
     }
   });
 }
