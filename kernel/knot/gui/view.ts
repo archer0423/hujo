@@ -2,12 +2,21 @@ import { Button, Constructor, Node } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { journal, JournalLogger } from '../../core/journal';
-import { BuildSchema, QuickBindClicker, QuickUnbindAllClickers, QuickUnbindClicker } from '../../skill/nood';
+import {
+  BuildSchema,
+  Clicker,
+  QuickBindClicker,
+  QuickUnbindAllClickers,
+  QuickUnbindClicker,
+} from '../../skill/nood';
 import { Gui } from './gui';
 import { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
 import { GuiViewApi } from './view.typings';
 
-/** Presenter (MVP:P) */
+/**
+ * Presenter (MVP:P)
+ * @tip 视图呈现器生命周期: `init` > `_doEnter` > `_didEnter` > `_doExit` > `_didExit` > `deinit`
+ */
 export abstract class GuiPresenter<V extends GuiViewApi> {
   // public
 
@@ -28,17 +37,6 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
   /** 反初始化 */
   public abstract deinit(): void;
 
-  /** 视图准备就绪 */
-  public ready() {}
-
-  /**
-   * 按钮点击
-   * @param code 代码
-   */
-  public onClick(code: string): void {
-    this.logger.debug(`${this.view.alias} -> ${code}`);
-  }
-
   /** 视图聚焦 */
   public focus() {}
 
@@ -46,10 +44,33 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
   public blur() {}
 
   // protected
+
+  /**
+   * 按钮点击
+   * @param code 代码
+   */
+  protected _onClick(code: string): void {
+    this.logger.debug(`${this.view.alias} -> ${code}`);
+  }
+
+  /** 视图进入开始 */
+  protected _doEnter() {}
+
+  /** 视图进入结束 */
+  protected _didEnter() {}
+
+  /** 视图退出开始 */
+  protected _doExit() {}
+
+  /** 视图退出结束 */
+  protected _didExit() {}
 }
 
 /**
  * View (MVP:V)
+ *
+ * @tip 视图打开流程: `setup` > `_init` > `_prepare` > `onEnterBegan` > `onEnterEnded` -> `open`
+ * @tip 视图关闭流程: `close` > `onExitBegan` > `onExitEnded` > `_deinit`
  */
 export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   // public
@@ -59,7 +80,11 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   declare public readonly id: number;
   declare public readonly alias: string;
 
-  public constructor(node: Node, struct: GuiStructSchema, presenter: Constructor<GuiPresenter<GuiView>>) {
+  public constructor(
+    node: Node,
+    struct: GuiStructSchema,
+    presenter: Constructor<GuiPresenter<GuiView>>
+  ) {
     this.root = node;
     this.__struct = struct;
     this._presenter = new presenter(this) as GuiPresenter<this>;
@@ -70,7 +95,13 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   }
 
   public bindClicker(btn: Button | Node, code: string) {
-    QuickBindClicker(btn, { alias: code, clicker: this._presenter.onClick, thisPtr: this._presenter, args: [code] });
+    const presenter = this._presenter;
+    QuickBindClicker(btn, {
+      alias: code,
+      clicker: (presenter as unknown as { _onClick: GuiPresenter<GuiView>['_onClick'] })._onClick,
+      thisPtr: presenter,
+      args: [code],
+    });
   }
 
   public unbindClicker(btn: Button | Node, code?: string) {
@@ -89,14 +120,13 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
     items.forEach((v) => this.unbindClicker(v));
   }
 
-  public build(): void {
+  public setup(): void {
     if (!this._schema) {
       this._schema = BuildSchema(this.root, this.__struct) as S;
       this._init();
     }
+    this._prepare();
   }
-
-  public prepare(): void {}
 
   public async open(): Promise<void> {}
 
@@ -114,15 +144,25 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
     this._presenter.blur();
   }
 
-  public async onEnterBegan(): Promise<void> {}
-
-  public async onEnterEnded(): Promise<void> {
-    this._presenter.ready();
+  public async onEnterBegan(): Promise<void> {
+    // @ts-ignore
+    this._presenter?._doEnter();
   }
 
-  public async onExitBegan(): Promise<void> {}
+  public async onEnterEnded(): Promise<void> {
+    // @ts-ignore
+    this._presenter?._didEnter();
+  }
 
-  public async onExitEnded(): Promise<void> {}
+  public async onExitBegan(): Promise<void> {
+    // @ts-ignore
+    this._presenter?._doExit();
+  }
+
+  public async onExitEnded(): Promise<void> {
+    // @ts-ignore
+    this._presenter?._didExit();
+  }
 
   public onHitOutside(): void {}
 
@@ -139,6 +179,9 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   protected _init(): void {
     this._presenter.init();
   }
+
+  /** 预热 */
+  protected _prepare(): void {}
 
   /** 反初始化 */
   protected _deinit(): void {

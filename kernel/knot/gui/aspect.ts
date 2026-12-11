@@ -17,7 +17,11 @@ import { GuiApsectApi } from './aspect.typings';
 import { CargoGuiURI, GuiApi, GuiLayer } from './gui.typings';
 import { GuiViewApi } from './view.typings';
 
-/** 视图层切片结点 */
+/**
+ * 视图层切片结点
+ * @tip 打开视图流程: `preOpen` > `didOpen` -> `_onDidOpenBegan` -> `_onDidOpenEnded`
+ * @tip 关闭视图流程: `preClose` > `didClose` -> `_onDidCloseBegan` -> `_onDidCloseEnded`
+ */
 export abstract class GuiLayerApsect<Options extends KnotOptions>
   extends Knot<Options>
   implements GuiApsectApi<Options>
@@ -71,8 +75,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
     this._openList.set(id, view);
     this._root.addChild(view.root);
     this.gui.refreshMask();
-    view.build();
-    view.prepare();
+    view.setup();
     await this._onDidOpenBegan(view);
     await view.onEnterBegan();
     await view.onEnterEnded();
