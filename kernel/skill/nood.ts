@@ -156,8 +156,26 @@ export function GetUiProps(node: Node): Partial<UiProps> {
 }
 
 /** 点击回调接口 */
-export interface Clicker {
+export interface Click {
   (...args: any[]): void;
+}
+
+/** 点击配置 */
+export interface ClickOptions {
+  /** 回调别名 */
+  alias: string;
+  /** 点击回调 */
+  clicker: Click;
+  /** 回调 this 指向 */
+  thisPtr?: unknown;
+  /** 入参 */
+  args?: any[];
+  /** 前置响应（不论校验结果都会先 clicker 执行） */
+  onResponse?: Click;
+  /** 前置校验 */
+  validate?: () => boolean;
+  /** 前置校验失败回调 */
+  onValidationFail?: Function;
 }
 
 /**
@@ -166,25 +184,7 @@ export interface Clicker {
  * @param btn 按钮
  * @param options 配置
  */
-export function QuickBindClicker(
-  btn: Button | Node,
-  options: {
-    /** 回调别名 */
-    alias: string;
-    /** 点击回调 */
-    clicker: Clicker;
-    /** 回调 this 指向 */
-    thisPtr?: unknown;
-    /** 入参 */
-    args?: any[];
-    /** 前置响应（不论校验结果都会先 clicker 执行） */
-    onResponse?: Clicker;
-    /** 前置校验 */
-    validate?: () => boolean;
-    /** 前置校验失败回调 */
-    onValidationFail?: Function;
-  }
-) {
+export function QuickBindClick(btn: Button | Node, options: ClickOptions) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
@@ -194,7 +194,7 @@ export function QuickBindClicker(
 
   if (clickers.has(alias)) {
     // 自动解绑同名回调
-    QuickUnbindClicker(btn, alias);
+    QuickUnbindClick(btn, alias);
   }
 
   const onClick = function () {
@@ -214,7 +214,7 @@ export function QuickBindClicker(
   if (!target.__auto_unbinder__) {
     const unbinder = (target.__auto_unbinder__ = function () {
       delete target.__auto_unbinder__;
-      QuickUnbindAllClickers(btn);
+      QuickUnbindAllClick(btn);
     });
     target.once(Node.EventType.NODE_DESTROYED, unbinder);
   }
@@ -225,7 +225,7 @@ export function QuickBindClicker(
  * @param btn 按钮
  * @param alias 别名
  */
-export function QuickUnbindClicker(btn: Button | Node, alias: string) {
+export function QuickUnbindClick(btn: Button | Node, alias: string) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
@@ -244,7 +244,7 @@ export function QuickUnbindClicker(btn: Button | Node, alias: string) {
  * 快捷解绑按钮所有的点击回调
  * @param btn 按钮
  */
-export function QuickUnbindAllClickers(btn: Button | Node) {
+export function QuickUnbindAllClick(btn: Button | Node) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
@@ -252,15 +252,31 @@ export function QuickUnbindAllClickers(btn: Button | Node) {
   const clickers = target.__clickers__;
   if (clickers) {
     for (const alias in clickers) {
-      QuickUnbindClicker(target, alias);
+      QuickUnbindClick(target, alias);
     }
     delete target.__clickers__;
   }
 }
 
 /** 长按回调接口 */
-export interface Holder {
+export interface Hold {
   (count: number, ...args: any[]): void;
+}
+
+/** 长按配置 */
+export interface HoldOptions {
+  /** 回调别名 */
+  alias: string;
+  /** 按住回调 */
+  holder: Hold;
+  /** 回调 this 指向 */
+  thisPtr?: unknown;
+  /** 激活延迟 */
+  activation?: number;
+  /** 增量触发 */
+  increment?: number;
+  /** 入参 */
+  args?: any[];
 }
 
 /**
@@ -268,23 +284,7 @@ export interface Holder {
  * @param btn 按钮
  * @param options 配置
  */
-export function QuickBindHoldAction(
-  btn: Button | Node,
-  options: {
-    /** 回调别名 */
-    alias: string;
-    /** 按住回调 */
-    holder: Holder;
-    /** 回调 this 指向 */
-    thisPtr?: unknown;
-    /** 激活延迟 */
-    activation?: number;
-    /** 增量触发 */
-    increment?: number;
-    /** 入参 */
-    args?: any[];
-  }
-) {
+export function QuickBindHold(btn: Button | Node, options: HoldOptions) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
     __holders__?: Map<string, Function>;
@@ -298,7 +298,7 @@ export function QuickBindHoldAction(
 
   if (holders.has(`${alias}onStart`)) {
     // 自动解绑同名回调
-    QuickUnbindHoldAction(btn, alias);
+    QuickUnbindHold(btn, alias);
   }
 
   let elapsed: number = 0;
@@ -311,7 +311,7 @@ export function QuickBindHoldAction(
     elapsed += game.deltaTime;
     if (elapsed - activation - increment > 0) {
       elapsed -= increment;
-      QuickInvoke(holder, thisPtr, ++count, args);
+      QuickInvoke(holder, thisPtr, ++count, ...(args ?? []));
     }
   }
   function startTimer() {
@@ -345,7 +345,7 @@ export function QuickBindHoldAction(
     const unbinder = (target.__auto_unbinder__ = function () {
       stopTimer();
       delete target.__auto_unbinder__;
-      QuickUnbindAllHoldActions(target);
+      QuickUnbindAllHold(target);
     });
     target.once(Node.EventType.NODE_DESTROYED, unbinder);
   }
@@ -356,7 +356,7 @@ export function QuickBindHoldAction(
  * @param btn 按钮
  * @param clicker 点击回调
  */
-export function QuickUnbindHoldAction(btn: Button | Node, alias: string) {
+export function QuickUnbindHold(btn: Button | Node, alias: string) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
     __holders__?: Map<string, Function>;
@@ -379,7 +379,7 @@ export function QuickUnbindHoldAction(btn: Button | Node, alias: string) {
  * 快捷解绑按钮所有的长按动作
  * @param btn 按钮
  */
-export function QuickUnbindAllHoldActions(btn: Button | Node) {
+export function QuickUnbindAllHold(btn: Button | Node) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
     __holders__?: Map<string, Function>;
@@ -387,10 +387,32 @@ export function QuickUnbindAllHoldActions(btn: Button | Node) {
   const holders = target.__holders__;
   if (holders) {
     for (const alias in holders) {
-      QuickUnbindHoldAction(target, alias);
+      QuickUnbindHold(target, alias);
     }
     delete target.__holders__;
   }
+}
+
+/** 按下配置 */
+export interface PressOptions {
+  /** 动作别名 */
+  alias: string;
+  /** 点击回调 */
+  clicker: Click;
+  /** 回调 this 指向 */
+  thisPtr?: unknown;
+  /** 入参 */
+  args?: any[];
+  /** 动作持续间隔 */
+  duration?: number;
+  /** 缩放系数 */
+  zoom?: number;
+  /** 前置响应（不论校验结果都会先 clicker 执行） */
+  onResponse?: Click;
+  /** 前置校验 */
+  validate?: () => boolean;
+  /** 前置校验失败回调 */
+  onValidationFail?: Function;
 }
 
 /**
@@ -398,29 +420,7 @@ export function QuickUnbindAllHoldActions(btn: Button | Node) {
  * @param node 节点
  * @param options 配置
  */
-export function QuickBindPressAction(
-  node: Node,
-  options: {
-    /** 动作别名 */
-    alias: string;
-    /** 点击回调 */
-    clicker: Clicker;
-    /** 回调 this 指向 */
-    thisPtr?: unknown;
-    /** 入参 */
-    args?: any[];
-    /** 动作持续间隔 */
-    duration?: number;
-    /** 缩放系数 */
-    zoom?: number;
-    /** 前置响应（不论校验结果都会先 clicker 执行） */
-    onResponse?: Clicker;
-    /** 前置校验 */
-    validate?: () => boolean;
-    /** 前置校验失败回调 */
-    onValidationFail?: Function;
-  }
-) {
+export function QuickBindPress(node: Node, options: PressOptions) {
   options.zoom ??= 0.98;
   options.duration ??= 0.1;
 
@@ -465,7 +465,7 @@ export function QuickBindPressAction(
 
   if (clickers.has(`${alias}onStart`)) {
     // 自动解绑同名回调
-    QuickUnbindPressAction(node, alias);
+    QuickUnbindPress(node, alias);
   }
 
   clickers.set(`${alias}#onStart`, onStart);
@@ -478,7 +478,7 @@ export function QuickBindPressAction(
   if (!target.__auto_unbinder__) {
     const unbinder = (target.__auto_unbinder__ = function () {
       delete target.__auto_unbinder__;
-      QuickUnbindAllPressActions(node);
+      QuickUnbindAllPress(node);
     });
     target.once(Node.EventType.NODE_DESTROYED, unbinder);
   }
@@ -489,7 +489,7 @@ export function QuickBindPressAction(
  * @param node 节点
  * @param alias 动作别名
  */
-export function QuickUnbindPressAction(node: Node, alias: string) {
+export function QuickUnbindPress(node: Node, alias: string) {
   const target = node as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
@@ -514,7 +514,7 @@ export function QuickUnbindPressAction(node: Node, alias: string) {
  * 快捷解绑节点的所有点击动作
  * @param node 节点
  */
-export function QuickUnbindAllPressActions(node: Node) {
+export function QuickUnbindAllPress(node: Node) {
   const target = node as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
@@ -522,7 +522,7 @@ export function QuickUnbindAllPressActions(node: Node) {
   const clickers = target.__clickers__;
   if (clickers) {
     for (const alias in clickers) {
-      QuickUnbindPressAction(node, alias);
+      QuickUnbindPress(node, alias);
     }
     delete target.__clickers__;
   }
@@ -647,7 +647,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
   }
 
   function removeState() {
-    QuickUnbindClicker(node, 'stateful');
+    QuickUnbindClick(node, 'stateful');
   }
 
   function onClick() {
@@ -667,7 +667,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     }
   }
 
-  QuickBindPressAction(node, {
+  QuickBindPress(node, {
     alias: 'stateful',
     clicker: onClick,
     thisPtr: undefined,

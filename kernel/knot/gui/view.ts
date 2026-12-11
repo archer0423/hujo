@@ -4,14 +4,19 @@ import { ioc } from '../../core/ioc';
 import { journal, JournalLogger } from '../../core/journal';
 import {
   BuildSchema,
-  Clicker,
-  QuickBindClicker,
-  QuickUnbindAllClickers,
-  QuickUnbindClicker,
+  Click,
+  QuickBindClick,
+  QuickBindHold,
+  QuickBindPress,
+  QuickUnbindAllClick,
+  QuickUnbindAllHold,
+  QuickUnbindAllPress,
+  QuickUnbindClick,
+  QuickUnbindPress,
 } from '../../skill/nood';
 import { Gui } from './gui';
 import { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
-import { GuiViewApi } from './view.typings';
+import { GuiViewApi, OneClick, OneHold, OnePress } from './view.typings';
 
 /**
  * Presenter (MVP:P)
@@ -50,7 +55,15 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
    * @param code 代码
    */
   protected _onClick(code: string): void {
-    this.logger.debug(`${this.view.alias} -> ${code}`);
+    this.logger.debug(`click: ${this.view.alias} -> ${code}`);
+  }
+
+  /**
+   * 按钮长按
+   * @param code 代码
+   */
+  protected _onHold(count: number, code: string) {
+    this.logger.debug(`hold: ${this.view.alias} -> ${code} | ${count}`);
   }
 
   /** 视图进入开始 */
@@ -94,30 +107,58 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
     return journal.acquire('gui');
   }
 
-  public bindClicker(btn: Button | Node, code: string) {
-    const presenter = this._presenter;
-    QuickBindClicker(btn, {
-      alias: code,
-      clicker: (presenter as unknown as { _onClick: GuiPresenter<GuiView>['_onClick'] })._onClick,
-      thisPtr: presenter,
-      args: [code],
+  public bindClick(...items: OneClick[]) {
+    const presenter = this._presenter as unknown as { _onClick: GuiPresenter<GuiView>['_onClick'] };
+    items.forEach(([btn, code, options]) => {
+      options ??= {};
+      QuickBindClick(btn, {
+        alias: code,
+        clicker: presenter._onClick,
+        thisPtr: presenter,
+        args: [code],
+        ...options,
+      });
     });
   }
 
-  public unbindClicker(btn: Button | Node, code?: string) {
-    if (code) {
-      QuickUnbindClicker(btn, code);
-    } else {
-      QuickUnbindAllClickers(btn);
-    }
+  public unbindClick(...items: OneClick[0][]) {
+    items.forEach((btn) => QuickUnbindAllClick(btn));
   }
 
-  public bindClickerBatch(items: [Button | Node, string][]) {
-    items.forEach((v) => this.bindClicker(...v));
+  public bindPress(...items: OnePress[]) {
+    const presenter = this._presenter as unknown as { _onClick: GuiPresenter<GuiView>['_onClick'] };
+    items.forEach(([btn, code, options]) => {
+      options ??= {};
+      QuickBindPress(btn, {
+        alias: code,
+        clicker: presenter._onClick,
+        thisPtr: presenter,
+        args: [code],
+        ...options,
+      });
+    });
   }
 
-  public unbindClickerBatch(items: (Button | Node)[]) {
-    items.forEach((v) => this.unbindClicker(v));
+  public unbindPress(...items: OnePress[0][]) {
+    items.forEach((btn) => QuickUnbindAllPress(btn));
+  }
+
+  public bindHold(...items: OneHold[]) {
+    const presenter = this._presenter as unknown as { _onHold: GuiPresenter<GuiView>['_onHold'] };
+    items.forEach(([btn, code, options]) => {
+      options ??= {};
+      QuickBindHold(btn, {
+        alias: code,
+        holder: presenter._onHold,
+        thisPtr: presenter,
+        args: [code],
+        ...options,
+      });
+    });
+  }
+
+  public unbindHold(...items: OneHold[0][]) {
+    items.forEach((btn) => QuickUnbindAllHold(btn));
   }
 
   public setup(): void {
