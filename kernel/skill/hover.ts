@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Button, Node } from 'cc';
+import { Button, EventMouse, Node } from 'cc';
 
 import { QuickInvoke } from './invoker';
 
@@ -50,12 +50,20 @@ export function QuickBindHover(node: Button | Node, options: HoverOptions) {
     QuickUnbindHover(target, alias);
   }
 
-  function onEnter() {
-    QuickInvoke(hover, thisPtr, true, ...(args ?? []));
+  let entered = false;
+  function onEnter(event: EventMouse) {
+    if (!entered) {
+      console.log('enter...', event, event.target === event.currentTarget);
+      entered = true;
+      QuickInvoke(hover, thisPtr, true, ...(args ?? []));
+    }
   }
 
   function onExit() {
-    QuickInvoke(hover, thisPtr, false, ...(args ?? []));
+    if (entered) {
+      entered = false;
+      QuickInvoke(hover, thisPtr, false, ...(args ?? []));
+    }
   }
 
   items.set(`${alias}#onEnter`, onEnter);

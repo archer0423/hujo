@@ -25,7 +25,7 @@ export type OneClick = [
 
 /** 按下组 */
 export type OnePress = [
-  btn: Node,
+  btn: Button | Node,
   code: string,
   options?: Partial<
     Pick<PressOptions, 'duration' | 'zoom' | 'onResponse' | 'validate' | 'onValidationFail'>
