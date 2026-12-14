@@ -14,7 +14,7 @@ import { KnotApi, KnotOptions } from '../../core/knot';
 export type AffairListener = [
   process: (message: AffairPacket) => void,
   ambient: unknown,
-  once: boolean,
+  once: boolean
 ];
 
 /** 消息数据包 */
@@ -62,7 +62,7 @@ export interface AffairChannelApi {
     event: string,
     process: (message: AffairPacket) => void,
     ambient: unknown,
-    once?: boolean,
+    once?: boolean
   ): void;
   /**
    * 撤销指定监听器

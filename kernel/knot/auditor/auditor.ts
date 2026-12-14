@@ -16,7 +16,7 @@ import {
   ACNode,
   AuditorApi,
   AuditorMatchResult,
-  AuditorOptions,
+  AuditorOptions
 } from './auditor.typings';
 
 // implements
@@ -33,7 +33,7 @@ class ACAutomaton {
       children: new Map(),
       fail: null,
       words: [],
-      output: [],
+      output: []
     };
     this.__built = false;
     this.__interferenceWords = new Set();
@@ -60,7 +60,7 @@ class ACAutomaton {
           children: new Map(),
           fail: null,
           words: [],
-          output: [],
+          output: []
         };
         current.children.set(char, child);
       }
@@ -177,7 +177,7 @@ class ACAutomaton {
           results.push({
             word: word,
             start: j + 1,
-            end: i + 1,
+            end: i + 1
           });
         }
       }
@@ -231,7 +231,7 @@ class ACAutomaton {
       children: new Map(),
       fail: null,
       words: [],
-      output: [],
+      output: []
     };
     this.__wordChars.clear();
     this.__built = false;
@@ -348,7 +348,7 @@ export class Auditor extends Knot<AuditorOptions> implements AuditorApi {
         return {
           matched: cached.matched,
           words: [...cached.words],
-          matches: cached.matches.map((m) => ({ ...m })),
+          matches: cached.matches.map((m) => ({ ...m }))
         };
       }
     }
@@ -365,7 +365,7 @@ export class Auditor extends Knot<AuditorOptions> implements AuditorApi {
     const result: AuditorMatchResult = {
       matched: matches.length > 0,
       words: Array.from(wordSet),
-      matches: matches,
+      matches: matches
     };
 
     // 更新缓存（存储副本，防止后续修改影响缓存）
@@ -373,7 +373,7 @@ export class Auditor extends Knot<AuditorOptions> implements AuditorApi {
       this.__findCache.set(text, {
         matched: result.matched,
         words: [...result.words],
-        matches: result.matches.map((m) => ({ ...m })),
+        matches: result.matches.map((m) => ({ ...m }))
       });
     }
 
@@ -489,7 +489,7 @@ export class Auditor extends Knot<AuditorOptions> implements AuditorApi {
     Override(cfg, {
       replacement: '█',
       ignoreCase: false,
-      cacheSize: 1000,
+      cacheSize: 1000
     });
 
     // 缓存容量须为正整数：无论是否启用缓存都在构造期校验，配置错误不留到运行期

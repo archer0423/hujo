@@ -132,7 +132,7 @@ const LZString = (function () {
     _compress: function (
       uncompressed: string,
       bitsPerChar: number,
-      getCharFromInt: (index: number) => string,
+      getCharFromInt: (index: number) => string
     ) {
       if (uncompressed == null) return '';
 
@@ -358,7 +358,7 @@ const LZString = (function () {
     _decompress: function (
       length: number,
       resetValue: number,
-      getNextValue: (index: number) => number,
+      getNextValue: (index: number) => number
     ) {
       let dictionary: string[] = [],
         next,
@@ -525,7 +525,7 @@ const LZString = (function () {
           numBits++;
         }
       }
-    },
+    }
   };
   return LZString;
 })();
@@ -629,5 +629,5 @@ export const LZ = {
     } catch {
       return '';
     }
-  },
+  }
 };

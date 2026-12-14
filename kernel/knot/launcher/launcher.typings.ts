@@ -28,7 +28,7 @@ export enum Build {
   /** 候选发布版 */
   Candidate = 'candidate',
   /** 正式发布版 */
-  Release = 'release',
+  Release = 'release'
 }
 
 /** 启动器插件配置 */

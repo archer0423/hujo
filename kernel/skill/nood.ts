@@ -42,7 +42,7 @@ import {
   UITransform,
   VideoPlayer,
   WebView,
-  Widget,
+  Widget
 } from 'cc';
 
 import { journal } from '../core/journal';
@@ -79,7 +79,7 @@ const uiPropsAlias: Record<string, string> = {
   Skeleton: 'spine',
   ArmatureDisplay: 'loong',
   Sorting2D: 'sorting2d',
-  RigidBody2D: 'body2d',
+  RigidBody2D: 'body2d'
 } as const;
 
 /** UI 组件 */

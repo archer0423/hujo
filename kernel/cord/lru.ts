@@ -101,7 +101,7 @@ export class LRU<K, V> {
       key: key,
       value: value,
       prev: null,
-      next: null,
+      next: null
     };
 
     // 添加到缓存

@@ -9,6 +9,7 @@
  *******************************************/
 
 import { Label } from 'cc';
+
 import { Dict } from './dict';
 
 /**
@@ -28,7 +29,7 @@ export function Watch<H extends object>(host: H, listener: (p: keyof H, v: any, 
       ctx[p] = newValue;
       listener(p as keyof H, newValue, oldValue);
       return true;
-    },
+    }
   });
 }
 

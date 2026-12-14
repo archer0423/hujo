@@ -17,7 +17,7 @@ import {
   AffairListener,
   AffairOptions,
   AffairPacket,
-  AffairStats,
+  AffairStats
 } from './affair.typings';
 
 /**
@@ -94,7 +94,7 @@ export class AffairChannel implements AffairChannelApi {
     event: string,
     process: (message: AffairPacket) => void,
     ambient: unknown,
-    once?: boolean,
+    once?: boolean
   ): void {
     if (ambient === undefined || ambient === null) {
       this.__logger.error('<AffairChannel> ambient 不允许为空');

@@ -115,11 +115,11 @@ export function ParseFnt(content: string): FntConfig {
             x: readNum(attrs, 'x', 'char'),
             y: readNum(attrs, 'y', 'char'),
             width: readNum(attrs, 'width', 'char'),
-            height: readNum(attrs, 'height', 'char'),
+            height: readNum(attrs, 'height', 'char')
           },
           xOffset: readNum(attrs, 'xoffset', 'char'),
           yOffset: readNum(attrs, 'yoffset', 'char'),
-          xAdvance: readNum(attrs, 'xadvance', 'char'),
+          xAdvance: readNum(attrs, 'xadvance', 'char')
         };
         break;
       }

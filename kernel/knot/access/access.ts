@@ -115,7 +115,7 @@ export class Access extends Knot implements AccessApi {
             visit(env[k], k);
           }
         });
-      },
+      }
     };
   }
 

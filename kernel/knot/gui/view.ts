@@ -12,14 +12,14 @@ import { Constructor, Node } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { journal, JournalLogger } from '../../core/journal';
-import { Gui } from './gui';
-import { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
-import { GuiViewApi, OneClick, OneHold, OneHover, OnePress } from './view.typings';
 import { QuickBindClick, QuickUnbindAllClick } from '../../skill/click';
 import { QuickBindHold, QuickUnbindAllHold } from '../../skill/hold';
 import { QuickBindHover, QuickUnbindAllHover } from '../../skill/hover';
-import { QuickBindPress, QuickUnbindAllPress } from '../../skill/press';
 import { BuildSchema } from '../../skill/nood';
+import { QuickBindPress, QuickUnbindAllPress } from '../../skill/press';
+import { Gui } from './gui';
+import { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
+import { GuiViewApi, OneClick, OneHold, OneHover, OnePress } from './view.typings';
 
 /**
  * Presenter (MVP:P)
@@ -135,7 +135,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         clicker: presenter._onClick,
         thisPtr: presenter,
         args: [code],
-        ...options,
+        ...options
       });
     });
   }
@@ -153,7 +153,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         press: presenter._onPress,
         thisPtr: presenter,
         args: [code],
-        ...options,
+        ...options
       });
     });
   }
@@ -171,7 +171,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         holder: presenter._onHold,
         thisPtr: presenter,
         args: [code],
-        ...options,
+        ...options
       });
     });
   }
@@ -187,7 +187,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         alias: code,
         hover: presenter._onHover,
         thisPtr: presenter,
-        args: [code],
+        args: [code]
       });
     });
   }

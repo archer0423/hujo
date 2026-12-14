@@ -41,7 +41,7 @@ export const OS = Object.freeze({
   LINUX: _OS === sys.OS.LINUX,
   OSX: _OS === sys.OS.OSX,
   OHOS: _OS === sys.OS.OHOS,
-  OPENHARMONY: _OS === sys.OS.OPENHARMONY,
+  OPENHARMONY: _OS === sys.OS.OPENHARMONY
 } as const);
 
 /* 平台 */
@@ -70,7 +70,7 @@ export const PLATFORM = Object.freeze({
   VIVO_MINI_GAME: _PLATFORM === sys.Platform.VIVO_MINI_GAME,
   HUAWEI_QUICK_GAME: _PLATFORM === sys.Platform.HUAWEI_QUICK_GAME,
   MIGU_MINI_GAME: _PLATFORM === sys.Platform.MIGU_MINI_GAME,
-  HONOR_MINI_GAME: _PLATFORM === sys.Platform.HONOR_MINI_GAME,
+  HONOR_MINI_GAME: _PLATFORM === sys.Platform.HONOR_MINI_GAME
 } as const);
 
 /** 浏览器 */
@@ -100,7 +100,7 @@ export const BROWSER = Object.freeze({
   LIEBAO: _BROWSER === sys.BrowserType.LIEBAO,
   QZONE: _BROWSER === sys.BrowserType.QZONE,
   SOUGOU: _BROWSER === sys.BrowserType.SOUGOU,
-  HUAWEI: _BROWSER === sys.BrowserType.HUAWEI,
+  HUAWEI: _BROWSER === sys.BrowserType.HUAWEI
 } as const);
 
 /** 网络类型 */
@@ -119,7 +119,7 @@ export const NETWORK = Object.freeze({
   },
   get WWAN() {
     return GET_NETWORK_TYPE() === sys.NetworkType.WWAN;
-  },
+  }
 } as const);
 
 /** 系统语言 */
@@ -147,7 +147,7 @@ export const LANGUAGE = Object.freeze({
   UKRAINIAN: _LANGUAGE === sys.Language.UKRAINIAN,
   ROMANIAN: _LANGUAGE === sys.Language.ROMANIAN,
   BULGARIAN: _LANGUAGE === sys.Language.BULGARIAN,
-  HINDI: _LANGUAGE === sys.Language.HINDI,
+  HINDI: _LANGUAGE === sys.Language.HINDI
 } as const);
 
 /** 平台相关的特性 */
@@ -167,7 +167,7 @@ export const FEATURE = Object.freeze({
   EVENT_HANDLE: sys.hasFeature(sys.Feature.EVENT_HANDLE),
   EVENT_HMD: sys.hasFeature(sys.Feature.EVENT_HMD),
   EVENT_HANDHELD: sys.hasFeature(sys.Feature.EVENT_HANDHELD),
-  WASM: sys.hasFeature(sys.Feature.WASM),
+  WASM: sys.hasFeature(sys.Feature.WASM)
 } as const);
 
 /** 杂项 */
@@ -176,5 +176,5 @@ export const MISC = Object.freeze({
   NATIVE: sys.isNative,
   MOBILE: sys.isMobile,
   BROWSER: sys.isBrowser,
-  XR: sys.isXR,
+  XR: sys.isXR
 } as const);

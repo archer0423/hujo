@@ -291,8 +291,8 @@ const EXPRESSIONS = {
     '381': /^\+381\d{8,9}$/,
     '263': /^\+263\d{9}$/,
     '243': /^\+243\d{9}$/,
-    '260': /^\+260\d{9}$/,
-  },
+    '260': /^\+260\d{9}$/
+  }
 } as const;
 
 /**
@@ -330,7 +330,7 @@ export function IsEmail(email: string): boolean {
  */
 export function IsPhoneNo(
   phoneNumber: string,
-  countryCode: keyof typeof EXPRESSIONS.PHONE_BY_COUNTRY_CODE,
+  countryCode: keyof typeof EXPRESSIONS.PHONE_BY_COUNTRY_CODE
 ): boolean {
   const regex = EXPRESSIONS.PHONE_BY_COUNTRY_CODE[countryCode];
   if (regex) {

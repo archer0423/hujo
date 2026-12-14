@@ -17,7 +17,7 @@ import {
   FieldParser,
   TabularApi,
   TabularOptions,
-  TabularSheet,
+  TabularSheet
 } from './tabular.typings';
 
 // parsers
@@ -76,7 +76,7 @@ export function StringParser(input: string) {
 export function ArrayParser<T>(
   input: string,
   fieldParser: FieldParser<T>,
-  separator: string = '-',
+  separator: string = '-'
 ) {
   return input
     .split(separator)
@@ -97,7 +97,7 @@ export function PairParser<A, B>(
   input: string,
   aParser: FieldParser<A>,
   bParser: FieldParser<B>,
-  separator: string = '-',
+  separator: string = '-'
 ): [A, B] {
   const [a = '', b = ''] = input.split(separator);
   return [aParser(a), bParser(b)];
@@ -124,14 +124,14 @@ export function CountPairParser(input: string, separator: string = '-'): CountPa
 export function CountPairsParser(
   input: string,
   itemSeparator: string = '-',
-  pairSeparator: string = ':',
+  pairSeparator: string = ':'
 ): CountPairs {
   return ArrayParser(
     input,
     function (i: string) {
       return CountPairParser(i, pairSeparator);
     },
-    itemSeparator,
+    itemSeparator
   );
 }
 
@@ -148,7 +148,7 @@ export function DictParser<T>(
   input: string,
   filedParser: FieldParser<T>,
   itemSeparator: string = '-',
-  kvSeparator: string = ':',
+  kvSeparator: string = ':'
 ): Record<string, T> {
   const output: Record<string, T> = {};
   input.split(itemSeparator).forEach((kv) => {
@@ -202,7 +202,7 @@ function hasOwnParser(sheet: TabularSheet, field: string): boolean {
 function parseSheet(
   sheet: TabularSheet,
   rowSeperator: string = '\n',
-  colSeparator: string = ',',
+  colSeparator: string = ','
 ): unknown[] {
   const raw = sheet.contentParser ? sheet.contentParser(sheet.content) : sheet.content;
   if (typeof raw !== 'string') {
@@ -249,7 +249,7 @@ function parseSheet(
         value: parser ? parser(cell) : cell,
         enumerable: true,
         writable: true,
-        configurable: true,
+        configurable: true
       });
     });
     return row;
@@ -293,7 +293,7 @@ export class Tabular extends Knot<TabularOptions> implements TabularApi {
     }
     if (typeof sheet.content !== 'string' && typeof sheet.contentParser !== 'function') {
       throw new Error(
-        `Tabular sheet content must be a string or provide a content parser >>> ${sheet.name}`,
+        `Tabular sheet content must be a string or provide a content parser >>> ${sheet.name}`
       );
     }
     // 数据只读：冻结表定义（含解析器表）与源数据，后续任何操作均不得修改或删除
@@ -315,13 +315,13 @@ export class Tabular extends Knot<TabularOptions> implements TabularApi {
     const cache = getOrCreate(
       getOrCreate(this.__fields, name, () => new Map()),
       field,
-      () => new Map(),
+      () => new Map()
     );
     if (!cache.has(value)) {
       const rows = this.get<Record<string, unknown>[]>(name);
       // 仅字典（行为对象）参与字段匹配，列表（行为原始值）恒未命中，避免命中 length 等内建属性
       const found = rows.find(
-        (row) => typeof row === 'object' && row !== null && row[field] === value,
+        (row) => typeof row === 'object' && row !== null && row[field] === value
       );
       // 仅缓存原始值键的命中结果：未命中与对象键不入缓存，防止负缓存与临时对象被无界强引用
       if (

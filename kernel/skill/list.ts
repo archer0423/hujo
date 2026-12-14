@@ -77,7 +77,7 @@ export function Compose<I, F extends (i: I) => I>(...fns: F[]): (i: I) => I {
 export function Each<ItemType>(
   arr: ItemType[],
   visit: (v: ItemType, i?: number, l?: ItemType[]) => void,
-  reverse: boolean = false,
+  reverse: boolean = false
 ): void {
   const len = arr.length;
   if (len == 0) return;
@@ -98,7 +98,7 @@ export function Each<ItemType>(
 export function EachUntil<ItemType>(
   arr: ItemType[],
   visit: (v: ItemType, i?: number, l?: ItemType[]) => boolean,
-  reverse: boolean = false,
+  reverse: boolean = false
 ): void {
   const len = arr.length;
   if (len == 0) return;
@@ -170,7 +170,7 @@ export function PickIndices(
   arr: unknown[],
   target: unknown,
   match: (a: unknown, b: unknown) => boolean,
-  sequence?: boolean,
+  sequence?: boolean
 ): number[] {
   const ret: number[] = [];
   arr.forEach((v, i) => {
@@ -197,7 +197,7 @@ export function PickValues(
   arr: unknown[],
   target: unknown,
   match: (a: unknown, b: unknown) => boolean,
-  sequence?: boolean,
+  sequence?: boolean
 ): unknown[] {
   const ret: unknown[] = [];
   arr.forEach((v) => {
@@ -221,7 +221,7 @@ export function PickValues(
 export function RemoveBatch(
   arr: unknown[],
   count: number,
-  before?: (item: unknown) => unknown,
+  before?: (item: unknown) => unknown
 ): void {
   for (let i = arr.length - 1; i >= 0; i--) {
     if (--count < 0) {
@@ -261,7 +261,7 @@ export function RemoveDuplicates(arr: unknown[]): unknown[] {
 export function RemoveIf<ItemType>(
   arr: ItemType[],
   match: (v: ItemType, i?: number, l?: ItemType[]) => boolean,
-  reverse?: boolean,
+  reverse?: boolean
 ): void {
   let l = arr.length;
   if (l == 0) return;
@@ -291,7 +291,7 @@ export function RemoveIndices(arr: unknown[], indices: number[]): unknown[] {
   // 过滤越界与重复索引后按降序删除，避免删除位移影响后续索引
   SortIn(
     indices.filter((i, k, a) => i >= 0 && i < arr.length && a.indexOf(i) === k),
-    false,
+    false
   ).forEach((i) => {
     arr.splice(i, 1);
   });
@@ -332,7 +332,7 @@ export function SortIn(arr: number[], ascending: boolean = true): number[] {
 export function SortBy(
   arr: Record<string, number>[],
   field: string,
-  ascending: boolean = true,
+  ascending: boolean = true
 ): Record<string, number | unknown>[] {
   return arr.sort((a, b) => (ascending ? a[field] - b[field] : b[field] - a[field]));
 }

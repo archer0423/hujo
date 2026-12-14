@@ -19,7 +19,7 @@ import {
   ArchiveItemKey,
   ArchiveItemValue,
   ArchiveListener,
-  ArchiveOptions,
+  ArchiveOptions
 } from './archive.typings';
 
 /** 存档 */
@@ -38,7 +38,7 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     public readonly doc: string,
     public readonly app: string,
     private readonly __serialize: ArchiveOptions['serialize'],
-    private readonly __deserialize: ArchiveOptions['deserialize'],
+    private readonly __deserialize: ArchiveOptions['deserialize']
   ) {
     this.__fields = new Map();
     this.__dirtyFields = new Set();
@@ -303,7 +303,7 @@ export class Archive extends Knot<ArchiveOptions> implements ArchiveApi {
       doc,
       this.options.app,
       this.options.serialize,
-      this.options.deserialize,
+      this.options.deserialize
     );
     document.install(fields);
     this.__documents.set(doc, document);

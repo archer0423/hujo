@@ -265,7 +265,7 @@ const BREAK_TABLE: readonly number[] = [
   122918, 122922, 4, 123023, 123023, 4, 123184, 123190, 4, 123566, 123566, 4, 123628, 123631, 4,
   124140, 124143, 4, 124398, 124399, 4, 125136, 125142, 4, 125252, 125258, 4, 127462, 127487, 6,
   127995, 127999, 4, 917504, 917535, 3, 917536, 917631, 4, 917632, 917759, 3, 917760, 917999, 4,
-  918000, 921599, 3,
+  918000, 921599, 3
 ];
 
 /**
@@ -287,7 +287,7 @@ const EXT_PICT_TABLE: readonly number[] = [
   127514, 127514, 1, 127535, 127535, 1, 127538, 127546, 1, 127548, 127551, 1, 127561, 127994, 1,
   128000, 128317, 1, 128326, 128591, 1, 128640, 128767, 1, 128884, 128895, 1, 128981, 129023, 1,
   129036, 129039, 1, 129096, 129103, 1, 129114, 129119, 1, 129160, 129167, 1, 129198, 129279, 1,
-  129292, 129338, 1, 129340, 129349, 1, 129351, 129791, 1, 130048, 131069, 1,
+  129292, 129338, 1, 129340, 129349, 1, 129351, 129791, 1, 130048, 131069, 1
 ];
 
 /**
@@ -388,7 +388,7 @@ function isBoundary(
   riOdd: boolean,
   pictZwj: boolean,
   currCP: number,
-  currType: number,
+  currType: number
 ): boolean {
   if (prevType === CR && currType === LF) return false; // GB3
   if (isControlLike(prevType)) return true; // GB4
@@ -428,7 +428,7 @@ function initialState(cp: number, type: number): BreakState {
   return {
     riOdd: type === REGIONAL_INDICATOR,
     pictChain: isExtendedPictographic(cp),
-    pictZwj: false,
+    pictZwj: false
   };
 }
 
@@ -436,7 +436,7 @@ function advanceState(
   state: BreakState,
   prevType: number,
   currCP: number,
-  currType: number,
+  currType: number
 ): BreakState {
   const riOdd =
     currType === REGIONAL_INDICATOR && (prevType !== REGIONAL_INDICATOR || !state.riOdd);
@@ -488,12 +488,9 @@ function findClusterStart(str: string, start: number): number {
     const currType = getGraphemeType(currCP);
 
     let isStart: boolean;
-    if (prevType === CR && currType === LF)
-      isStart = false; // GB3
-    else if (isControlLike(prevType))
-      isStart = true; // GB4
-    else if (isControlLike(currType))
-      isStart = true; // GB5
+    if (prevType === CR && currType === LF) isStart = false; // GB3
+    else if (isControlLike(prevType)) isStart = true; // GB4
+    else if (isControlLike(currType)) isStart = true; // GB5
     else if (
       prevType === HANGUL_L &&
       (currType === HANGUL_L ||
@@ -509,12 +506,9 @@ function findClusterStart(str: string, start: number): number {
       isStart = false; // GB7
     else if ((prevType === HANGUL_LVT || prevType === HANGUL_T) && currType === HANGUL_T)
       isStart = false; // GB8
-    else if (currType === EXTEND || currType === ZWJ)
-      isStart = false; // GB9
-    else if (currType === SPACINGMARK)
-      isStart = false; // GB9a
-    else if (prevType === PREPEND)
-      isStart = false; // GB9b
+    else if (currType === EXTEND || currType === ZWJ) isStart = false; // GB9
+    else if (currType === SPACINGMARK) isStart = false; // GB9a
+    else if (prevType === PREPEND) isStart = false; // GB9b
     else if (currType === REGIONAL_INDICATOR && prevType === REGIONAL_INDICATOR) {
       // GB12/13：向左统计连续 RI（含 prev）个数，奇数表示 prev 未配对
       let count = 1;
@@ -679,7 +673,7 @@ function Iterate(str: string): IterableIterator<string> {
     },
     [Symbol.iterator]() {
       return this;
-    },
+    }
   };
 }
 
@@ -740,7 +734,7 @@ const Grapheme = {
   Iterate,
   Each,
   Pick,
-  Truncate,
+  Truncate
 };
 
 export { Grapheme };

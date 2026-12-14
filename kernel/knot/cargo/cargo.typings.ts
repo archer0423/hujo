@@ -24,7 +24,7 @@ export enum CargoLoadState {
   /** 加载错误 */
   Error,
   /** 加载中断 */
-  Aborted,
+  Aborted
 }
 
 /** 资产加载项目 */

@@ -166,7 +166,7 @@ export function IsCircleCrossed(
   r1: number,
   x2: number,
   y2: number,
-  r2: number,
+  r2: number
 ): boolean {
   if (!isValidCircle(x1, y1, r1) || !isValidCircle(x2, y2, r2)) {
     return false;
@@ -185,7 +185,7 @@ export function IsCircleContained(
   r1: number,
   x2: number,
   y2: number,
-  r2: number,
+  r2: number
 ): boolean {
   if (!isValidCircle(x1, y1, r1) || !isValidCircle(x2, y2, r2)) {
     return false;
@@ -205,7 +205,7 @@ export function QuadraticBezier(
   cy: number,
   x1: number,
   y1: number,
-  t: number,
+  t: number
 ): [number, number] {
   const mt = 1 - t;
   const x = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
@@ -227,7 +227,7 @@ export function CubicBezier(
   c2y: number,
   x1: number,
   y1: number,
-  t: number,
+  t: number
 ): [number, number] {
   const mt = 1 - t;
   const x = mt * mt * mt * x0 + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * x1;

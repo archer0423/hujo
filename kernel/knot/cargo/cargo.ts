@@ -143,7 +143,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
         uri,
         recent: Now(),
         ref: 0,
-        ttl: this.registry.get(uri)!.ttl!,
+        ttl: this.registry.get(uri)!.ttl!
       });
       this.__lookup.set(asset, uri);
     } else {

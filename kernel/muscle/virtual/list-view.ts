@@ -17,7 +17,7 @@ import {
   Layers,
   Node,
   Tween,
-  UITransform,
+  UITransform
 } from 'cc';
 
 import { ioc } from '../../core/ioc';
@@ -146,7 +146,7 @@ export abstract class ListView extends Muscle {
               this._scrollOffset = target!.offset;
               this._velocity = 0;
               this._refreshVisible(false);
-            },
+            }
           }
         )
         .start();

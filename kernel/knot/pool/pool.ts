@@ -98,7 +98,7 @@ class PoolItem<T> implements PoolItemApi<T> {
       active: this.__active,
       created: this.__created,
       recycled: this.__recycled,
-      destroyed: this.__destroyed,
+      destroyed: this.__destroyed
     };
   }
 
@@ -414,7 +414,7 @@ export class Pool extends Knot<PoolOptions> implements PoolApi {
       ...options,
       capacity: this.__resolve(trait, 'Capacity', options.capacity!, this.options.defaultCapacity),
       safeIdle: this.__resolve(trait, 'SafeIdle', options.safeIdle!, this.options.defaultSafeIdle),
-      preload: this.__resolve(trait, 'Preload', options.preload!, 0),
+      preload: this.__resolve(trait, 'Preload', options.preload!, 0)
     });
     this.__pools.set(trait, pool);
 

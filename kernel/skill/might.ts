@@ -50,7 +50,7 @@ export function RunSync<P extends unknown[], T = unknown>(
  * @returns [结果, undefined] 或 [undefined, Error]
  */
 export async function RunAsync<T = unknown>(
-  task: Promise<T> | AsyncOperation<[], T>,
+  task: Promise<T> | AsyncOperation<[], T>
 ): Promise<[T?, Error?]> {
   try {
     const data = await (typeof task === 'function' ? task() : task);

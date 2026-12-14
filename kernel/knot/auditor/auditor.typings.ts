@@ -8,10 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import {
-  KnotApi,
-  KnotOptions,
-} from '../../core/knot';
+import { KnotApi, KnotOptions } from '../../core/knot';
 
 /** 敏感词审计员插件配置 */
 export interface AuditorOptions extends KnotOptions {

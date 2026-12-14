@@ -62,7 +62,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
       (e) => {
         clearTimeout(timer);
         reject(e);
-      },
+      }
     );
   });
 }
@@ -129,7 +129,7 @@ export async function CopyToClipboard(text: string): Promise<boolean> {
       await withTimeout(
         navigator.clipboard.writeText(text),
         CLIPBOARD_TIMEOUT_MS,
-        'Clipboard.writeText',
+        'Clipboard.writeText'
       );
       return true;
     } catch {

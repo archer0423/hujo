@@ -20,7 +20,7 @@ import {
   TimerApi,
   TimerListener,
   TimerListenerOptions,
-  TimerOptions,
+  TimerOptions
 } from './timer.typings';
 
 /** 闹钟 */
@@ -87,7 +87,7 @@ export class Alarm implements AlarmApi {
   public addCountListener(
     process: (count: number, total: number) => void,
     ambient: unknown,
-    once: boolean,
+    once: boolean
   ) {
     (this.__countListeners ??= new Map()).set(process, [ambient, once]); // 同一处方重复注册时覆盖
   }
@@ -95,7 +95,7 @@ export class Alarm implements AlarmApi {
   public addFrequencyListener(
     process: (frequency: number) => void,
     ambient: unknown,
-    once: boolean,
+    once: boolean
   ) {
     (this.__frequencyListeners ??= new Map()).set(process, [ambient, once]); // 同一处方重复注册时覆盖
   }
@@ -323,7 +323,7 @@ export class Clock implements ClockApi {
     interval: number,
     total: number,
     process: (count: number, total: number) => void,
-    ambient: unknown,
+    ambient: unknown
   ): number {
     const counter = this.__add(delay, interval, total);
     counter.addCountListener(process, ambient, false);
@@ -334,7 +334,7 @@ export class Clock implements ClockApi {
     delay: number,
     interval: number,
     process: (count: number, total: number) => void,
-    ambient: unknown,
+    ambient: unknown
   ): number {
     const counter = this.__add(delay, interval, 0);
     counter.addCountListener(process, ambient, false);
@@ -350,7 +350,7 @@ export class Clock implements ClockApi {
   public everyFrequency(
     interval: number,
     process: (frequency: number) => void,
-    ambient: unknown,
+    ambient: unknown
   ): number {
     const counter = this.__add(0, interval, 0);
     counter.addFrequencyListener(process, ambient, false);

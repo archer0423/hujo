@@ -34,7 +34,7 @@ function toUtf8Bytes(str: string): number[] {
         0xf0 | (code >> 18),
         0x80 | ((code >> 12) & 0x3f),
         0x80 | ((code >> 6) & 0x3f),
-        0x80 | (code & 0x3f),
+        0x80 | (code & 0x3f)
       );
     }
   }
@@ -110,7 +110,7 @@ function utf8BytesToString(bytes: number[]): string {
       }
       str += String.fromCharCode(
         0xd800 + ((code - 0x10000) >> 10),
-        0xdc00 + ((code - 0x10000) & 0x3ff),
+        0xdc00 + ((code - 0x10000) & 0x3ff)
       );
     }
   }

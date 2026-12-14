@@ -42,16 +42,20 @@ export interface AlarmApi {
    * @param ambient 环境
    * @param once 一次性
    */
-  addFrameListener(process: (dt: number) => void, ambient: unknown, once: boolean): void; /**
+  addFrameListener(
+    process: (dt: number) => void,
+    ambient: unknown,
+    once: boolean
+  ): void /**
    * 添加计次监听器
    * @param process 处方
    * @param ambient 环境
    * @param once 一次性
-   */
+   */;
   addCountListener(
     process: (count: number, total: number) => void,
     ambient: unknown,
-    once: boolean,
+    once: boolean
   ): void;
   /**
    * 添加计频监听器
@@ -89,17 +93,17 @@ export interface ClockApi {
   /** 重置 */
   reset(): void;
   /** 停止 */
-  stop(): void; /**
+  stop(): void /**
    * 移除闹钟
    * @param cid 闹钟标识
-   */
-  remove(cid: number): void; /**
+   */;
+  remove(cid: number): void /**
    * 创建延迟闹钟
    * @param delay 延迟时间
    * @param process 处方
    * @param ambient 环境
    * @returns 闹钟标识
-   */
+   */;
   delay(delay: number, process: () => void, ambient: unknown): number;
   /**
    * 创建一帧延迟闹钟
@@ -122,7 +126,7 @@ export interface ClockApi {
     interval: number,
     total: number,
     process: (count: number, total: number) => void,
-    ambient: unknown,
+    ambient: unknown
   ): number;
   /**
    * 创建永久执行闹钟
@@ -136,7 +140,7 @@ export interface ClockApi {
     delay: number,
     interval: number,
     process: (count: number, total: number) => void,
-    ambient: unknown,
+    ambient: unknown
   ): number;
   /**
    * 创建每帧执行闹钟

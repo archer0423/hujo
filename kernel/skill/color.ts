@@ -228,7 +228,7 @@ export function Rgb2Hex(
   red: number | string,
   green?: number,
   blue?: number,
-  alpha?: string | number,
+  alpha?: string | number
 ): string {
   // alphaIsPercent 表示 alpha 的数值尺度：百分比（0~100）还是小数（0~1）
   let alphaIsPercent = `${red}${alpha ?? ''}`.includes('%');

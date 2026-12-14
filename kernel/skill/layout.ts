@@ -34,7 +34,7 @@ export function LayoutHorizontal(
     SpacingX?: number;
     AlignVertical?: 'Top' | 'Center' | 'Bottom';
     Direction?: 'Forward' | 'Backward';
-  },
+  }
 ) {
   // 初始化配置
   options = {
@@ -45,7 +45,7 @@ export function LayoutHorizontal(
     SpacingX: 0,
     AlignVertical: 'Center',
     Direction: 'Forward',
-    ...options,
+    ...options
   };
 
   const uit = container.getComponent(UITransform)!;
@@ -54,7 +54,7 @@ export function LayoutHorizontal(
   if (count === 0) {
     uit.setContentSize(
       options.PaddingLeft! + options.PaddingRight!,
-      options.PaddingTop! + options.PaddingBottom!,
+      options.PaddingTop! + options.PaddingBottom!
     );
     return;
   }
@@ -133,7 +133,7 @@ export function LayoutVertical(
     SpacingY?: number;
     AlignHorizontal?: 'Left' | 'Center' | 'Right';
     Direction?: 'Forward' | 'Backward';
-  },
+  }
 ) {
   // 初始化配置
   options = {
@@ -144,7 +144,7 @@ export function LayoutVertical(
     SpacingY: 0,
     AlignHorizontal: 'Center',
     Direction: 'Forward',
-    ...options,
+    ...options
   };
 
   const uit = container.getComponent(UITransform)!;
@@ -153,7 +153,7 @@ export function LayoutVertical(
   if (count === 0) {
     uit.setContentSize(
       options.PaddingLeft! + options.PaddingRight!,
-      options.PaddingTop! + options.PaddingBottom!,
+      options.PaddingTop! + options.PaddingBottom!
     );
     return;
   }
@@ -238,7 +238,7 @@ export function LayoutFlow(
     LineHeight?: number;
     AlignVertical?: 'Top' | 'Center' | 'Bottom';
     Direction?: 'Forward' | 'Backward';
-  },
+  }
 ) {
   // 初始化配置
   options = {
@@ -252,7 +252,7 @@ export function LayoutFlow(
     AlignVertical: 'Center',
     Direction: 'Forward',
     LineHeight: 20,
-    ...options,
+    ...options
   };
 
   const uit = container.getComponent(UITransform)!;
@@ -261,7 +261,7 @@ export function LayoutFlow(
   if (count === 0) {
     uit.setContentSize(
       options.PaddingLeft! + options.PaddingRight!,
-      options.PaddingTop! + options.PaddingBottom!,
+      options.PaddingTop! + options.PaddingBottom!
     );
     return;
   }
@@ -299,7 +299,7 @@ export function LayoutFlow(
       (lines[currLine] ??= { height, sizes: [] }).sizes.push([
         0,
         options.LineHeight!,
-        item.__hyper_char__,
+        item.__hyper_char__
       ]);
     } else if (currWidth + width > containerWidth) {
       // 如果新增的子项宽度加上当前行宽度大于容器宽度，则换行后再添加子项
@@ -314,7 +314,7 @@ export function LayoutFlow(
       (lines[currLine] ??= { height: options.LineHeight!, sizes: [] }).sizes.push([
         width,
         height,
-        item.__hyper_char__,
+        item.__hyper_char__
       ]);
     } else {
       // 否则继续添加子项
@@ -322,7 +322,7 @@ export function LayoutFlow(
       (lines[currLine] ??= { height: 0, sizes: [] }).sizes.push([
         width,
         height,
-        item.__hyper_char__,
+        item.__hyper_char__
       ]);
     }
   });
@@ -399,7 +399,7 @@ export function LayoutGrid(
     SpacingX?: number;
     SpacingY?: number;
     Direction?: 'horizontal' | 'vertical';
-  } = {},
+  } = {}
 ) {
   // 初始化配置
   options = {
@@ -413,7 +413,7 @@ export function LayoutGrid(
     CellHeight: 0,
     Cols: 1,
     Direction: 'horizontal',
-    ...options,
+    ...options
   };
   options.Cols = Math.max(1, Number.isFinite(options.Cols) ? Math.ceil(options.Cols as number) : 1);
 
@@ -431,7 +431,7 @@ export function LayoutGrid(
   if (count === 0) {
     uit.setContentSize(
       containerWidth,
-      options.PaddingTop! + options.PaddingBottom! + options.CellHeight!,
+      options.PaddingTop! + options.PaddingBottom! + options.CellHeight!
     );
     return;
   }

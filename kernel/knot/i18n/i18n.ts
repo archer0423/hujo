@@ -93,7 +93,7 @@ export class I18n extends Knot<I18nOptions> implements I18nApi {
   /** 内置事件 */
   public static readonly EVENT = {
     /** 语言切换 */
-    LANGUAGE_CHANGED: 'i18n:language-changed',
+    LANGUAGE_CHANGED: 'i18n:language-changed'
   } as const;
 
   // public

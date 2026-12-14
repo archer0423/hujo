@@ -8,10 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import {
-  KnotApi,
-  KnotOptions,
-} from '../../core/knot';
+import { KnotApi, KnotOptions } from '../../core/knot';
 
 /** 存储值类型（只允许布尔值/数值/字符串） */
 export type ArchiveItemValue = boolean | number | string;

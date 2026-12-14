@@ -24,7 +24,7 @@ import {
   TextAsset,
   TiledMapAsset,
   TTFFont,
-  VideoClip,
+  VideoClip
 } from 'cc';
 
 import { CargoCtor, CargoType, CargoURI } from './cargo.typings';
@@ -46,7 +46,7 @@ const CARGO_TYPES: CargoType[] = [
   'particle',
   'tiledmap',
   'animation',
-  'prefab',
+  'prefab'
 ] as const;
 
 /** 资产类型与资源类型映射 */
@@ -66,7 +66,7 @@ const CARGO_MAPPINGS: Record<string, CargoCtor> = {
   ['particle']: ParticleAsset,
   ['tiledmap']: TiledMapAsset,
   ['animation']: AnimationClip,
-  ['prefab']: Prefab,
+  ['prefab']: Prefab
 };
 
 /**

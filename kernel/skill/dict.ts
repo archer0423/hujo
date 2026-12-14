@@ -81,7 +81,7 @@ export function SetProperty(d: Dict, p: PropertyKey, v: unknown) {
     value: v,
     writable: true,
     configurable: true,
-    enumerable: true,
+    enumerable: true
   });
 
   return true;
@@ -163,14 +163,14 @@ export function EachSymbols<D extends Dict>(d: D, visit: (k: keyof D, v: D[keyof
  */
 export function Mapping<V>(
   d: Dict,
-  mapping: (k: PropertyKey, v: unknown) => V,
+  mapping: (k: PropertyKey, v: unknown) => V
 ): Dict<PropertyKey, V> {
   return GetOwnProperties(d).reduce(
     (o, k) => {
       SetProperty(o, k, mapping(k, d[k]));
       return o;
     },
-    Object.create(null) as Dict<PropertyKey, V>,
+    Object.create(null) as Dict<PropertyKey, V>
   );
 }
 
@@ -185,7 +185,7 @@ export function Merge(...input: Dict[]) {
       EachProperties(d, (p) => SetProperty(o, p, d[p]));
       return o;
     },
-    Object.create(null) as Dict,
+    Object.create(null) as Dict
   );
 }
 
@@ -203,7 +203,7 @@ export function MergeBy(
       EachProperties(d, (p) => match(p, o[p], d[p]) && SetProperty(o, p, d[p]));
       return o;
     },
-    Object.create(null) as Dict,
+    Object.create(null) as Dict
   );
 }
 
@@ -246,7 +246,7 @@ export function OverrideBy(
  */
 export function PickProperties<T extends Dict, K extends keyof T>(
   d: T,
-  input: readonly K[],
+  input: readonly K[]
 ): Pick<T, K> {
   return input.reduce(
     (o, p) => {
@@ -255,7 +255,7 @@ export function PickProperties<T extends Dict, K extends keyof T>(
       }
       return o;
     },
-    Object.create(null) as Dict,
+    Object.create(null) as Dict
   ) as Pick<T, K>;
 }
 
@@ -267,7 +267,7 @@ export function PickProperties<T extends Dict, K extends keyof T>(
 export function OmitProperties<T extends Dict, K extends keyof T>(
   d: T,
   list: readonly K[],
-  override: boolean = false,
+  override: boolean = false
 ): Omit<T, K> {
   if (override) {
     list.forEach((key) => UnsetProperty(d, key));
@@ -280,7 +280,7 @@ export function OmitProperties<T extends Dict, K extends keyof T>(
       }
       return o;
     },
-    Object.create(null) as Dict,
+    Object.create(null) as Dict
   ) as Omit<T, K>;
 }
 
@@ -304,7 +304,7 @@ export function ShallowClone(d: Dict) {
       SetProperty(acc, key, d[key]);
       return acc;
     },
-    Object.create(null) as Dict,
+    Object.create(null) as Dict
   );
 }
 
@@ -355,6 +355,6 @@ export function GroupBy(arr: Dict[], key: string): Dict {
       (a[v[key]] ||= []).push(v);
       return a;
     },
-    Object.create(null) as Dict,
+    Object.create(null) as Dict
   );
 }

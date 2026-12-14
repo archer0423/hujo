@@ -144,7 +144,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       scalar: 1,
       maxInstances: 0,
       timeAllotted: 0,
-      ...registry,
+      ...registry
     };
 
     derivative.scalar = Number.isFinite(derivative.scalar) ? Clamp01(derivative.scalar!) : 1;
@@ -254,7 +254,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
               session.source.node.once(
                 AudioSource.EventType.ENDED,
                 () => this.stop(session.id),
-                this,
+                this
               );
             }
             break;
@@ -267,7 +267,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
               session.source.node.once(
                 AudioSource.EventType.ENDED,
                 () => this.stop(session.id),
-                this,
+                this
               );
             }
             break;
@@ -330,7 +330,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       [Sound.KEY_EFFECT_MUTED, false],
       [Sound.KEY_MUSIC_MUTED, false],
       [Sound.KEY_EFFECT_VOLUME, 100],
-      [Sound.KEY_MUSIC_VOLUME, 100],
+      [Sound.KEY_MUSIC_VOLUME, 100]
     ]);
 
     this.__nodeOneShot = this.__createPlayer(Sound.NODE_ONE_SHOT, true);
@@ -477,7 +477,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       type,
       source,
       timestamp: Now(),
-      playing: false,
+      playing: false
     };
 
     this.__sessions.set(session.id, session);

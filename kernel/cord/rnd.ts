@@ -176,7 +176,7 @@ export class RNG {
     y: number,
     startRad: number,
     endRad: number,
-    r: number,
+    r: number
   ): { x: number; y: number } {
     const rad = this.randomFromTo(startRad, endRad);
     // 半径按 sqrt 采样以保证面积均匀（线性采样会向圆心聚集）
@@ -200,7 +200,7 @@ export class RNG {
     y: number,
     startRad: number,
     endRad: number,
-    r: number,
+    r: number
   ): { x: number; y: number } {
     const rad = this.randomFromTo(startRad, endRad);
     x += Math.cos(rad) * r;
@@ -286,7 +286,7 @@ export class RNG {
   public randomWeight<T>(
     arr: T[],
     weighted?: (t: T) => number,
-    key: string = 'weight',
+    key: string = 'weight'
   ): T | undefined {
     if (arr.length === 0) {
       return undefined;

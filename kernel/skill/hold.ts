@@ -50,7 +50,7 @@ export function QuickBindHold(btn: Button | Node, options: HoldOptions) {
   const { alias, thisPtr, holder, args, activation, increment } = {
     activation: 0.3,
     increment: 0.1,
-    ...options,
+    ...options
   };
 
   if (items.has(`${alias}onStart`)) {

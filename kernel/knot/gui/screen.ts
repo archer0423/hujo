@@ -52,7 +52,7 @@ export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiSc
       tween({})
         .parallel(
           tween(root).to(0.25, { scale: new Vec3(1.0, 1.0, 1) }, { easing: 'backOut' }),
-          tween(opa).to(0.25, { opacity: 255 }, { easing: 'smooth' }),
+          tween(opa).to(0.25, { opacity: 255 }, { easing: 'smooth' })
         )
         .call(() => resolve())
         .start();
@@ -68,7 +68,7 @@ export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiSc
       tween({})
         .parallel(
           tween(root).to(0.25, { scale: new Vec3(0.8, 0.8, 1) }, { easing: 'backIn' }),
-          tween(opa).to(0.25, { opacity: 0 }, { easing: 'smooth' }),
+          tween(opa).to(0.25, { opacity: 0 }, { easing: 'smooth' })
         )
         .call(() => resolve())
         .start();
