@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { CargoDynamicURI, CargoURI } from './cargo.typings';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { CargoDynamicURI, CargoURI } from './cargo.typings';
 
 /** 动态加载器配置 */
 export interface CargoDynamicOptions extends KnotOptions {}

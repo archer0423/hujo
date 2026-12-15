@@ -11,7 +11,7 @@
 /**
  * LZ-based compression algorithm, version 1.4.5
  */
-const LZString = (function () {
+const LZString = (() => {
   // private property
   const f = String.fromCharCode;
   const keyStrBase64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
@@ -28,55 +28,62 @@ const LZString = (function () {
     return baseReverseDic[alphabet][character];
   }
 
-  const LZString = {
-    compressToBase64: function (input: string) {
-      if (input == null) return '';
-      const res = LZString._compress(input, 6, function (a) {
-        return keyStrBase64.charAt(a);
-      });
+  const mod = {
+    compressToBase64: (input: string) => {
+      if (input === null) {
+        return '';
+      }
+      const res = mod._compress(input, 6, (a) => keyStrBase64.charAt(a));
       switch (
         res.length % 4 // To produce valid Base64
       ) {
-        default: // When could this happen ?
-        case 0:
-          return res;
         case 1:
-          return res + '===';
+          return `${res}===`;
         case 2:
-          return res + '==';
+          return `${res}==`;
         case 3:
-          return res + '=';
+          return `${res}=`;
+        default: // When could this happen ?
+          return res;
       }
     },
 
-    decompressFromBase64: function (input: string) {
-      if (input == null) return '';
-      if (input == '') return null;
-      return LZString._decompress(input.length, 32, function (index: number) {
-        return getBaseValue(keyStrBase64, input.charAt(index));
-      });
-    },
-
-    compressToUTF16: function (input: string) {
-      if (input == null) return '';
-      return (
-        LZString._compress(input, 15, function (a) {
-          return f(a + 32);
-        }) + ' '
+    decompressFromBase64: (input: string) => {
+      if (input === null) {
+        return '';
+      }
+      if (input === '') {
+        return null;
+      }
+      return mod._decompress(input.length, 32, (index: number) =>
+        getBaseValue(keyStrBase64, input.charAt(index)),
       );
     },
 
-    decompressFromUTF16: function (compressed: string) {
-      if (compressed == null) return '';
-      if (compressed == '') return null;
-      return LZString._decompress(compressed.length, 16384, function (index) {
-        return compressed.charCodeAt(index) - 32;
-      });
+    compressToUTF16: (input: string) => {
+      if (input === null) {
+        return '';
+      }
+      return `${mod._compress(input, 15, (a) => f(a + 32))} `;
+    },
+
+    decompressFromUTF16: (compressed: string) => {
+      if (compressed === null) {
+        return '';
+      }
+      if (compressed === '') {
+        return null;
+      }
+      return mod._decompress(
+        compressed.length,
+        16384,
+        (index) => compressed.charCodeAt(index) - 32,
+      );
     },
 
     //compress into uint8array (UCS-2 big endian format)
-    compressToUint8Array: function (uncompressed: string) {
-      const compressed = LZString.compress(uncompressed);
+    compressToUint8Array: (uncompressed: string) => {
+      const compressed = mod.compress(uncompressed);
       const buf = new Uint8Array(compressed.length * 2); // 2 bytes per character
 
       for (let i = 0, TotalLen = compressed.length; i < TotalLen; i++) {
@@ -88,56 +95,58 @@ const LZString = (function () {
     },
 
     //decompress from uint8array (UCS-2 big endian format)
-    decompressFromUint8Array: function (compressed: Uint8Array) {
+    decompressFromUint8Array: (compressed: Uint8Array) => {
       if (compressed === null || compressed === undefined) {
-        return LZString.decompress(compressed as null);
+        return mod.decompress(compressed);
       } else {
         // 长度为奇数（传输截断 / 尾部错位）时忽略残字节，避免 new Array(1.5) 抛 RangeError
-        const buf = new Array(Math.floor(compressed.length / 2)); // 2 bytes per character
+        const buf = Array.from<number>({ length: Math.floor(compressed.length / 2) }); // 2 bytes per character
         for (let i = 0, TotalLen = buf.length; i < TotalLen; i++) {
           buf[i] = compressed[i * 2] * 256 + compressed[i * 2 + 1];
         }
 
         const result: string[] = [];
-        buf.forEach(function (c) {
+        buf.forEach((c) => {
           result.push(f(c));
         });
-        return LZString.decompress(result.join(''));
+        return mod.decompress(result.join(''));
       }
     },
 
     //compress into a string that is already URI encoded
-    compressToEncodedURIComponent: function (input: string) {
-      if (input == null) return '';
-      return LZString._compress(input, 6, function (a) {
-        return keyStrUriSafe.charAt(a);
-      });
+    compressToEncodedURIComponent: (input: string) => {
+      if (input === null) {
+        return '';
+      }
+      return mod._compress(input, 6, (a) => keyStrUriSafe.charAt(a));
     },
 
     //decompress from an output of compressToEncodedURIComponent
-    decompressFromEncodedURIComponent: function (input: string) {
-      if (input == null) return '';
-      if (input == '') return null;
+    decompressFromEncodedURIComponent: (input: string) => {
+      if (input === null) {
+        return '';
+      }
+      if (input === '') {
+        return null;
+      }
       input = input.replace(/ /g, '+');
-      return LZString._decompress(input.length, 32, function (index: number) {
-        return getBaseValue(keyStrUriSafe, input.charAt(index));
-      });
+      return mod._decompress(input.length, 32, (index: number) =>
+        getBaseValue(keyStrUriSafe, input.charAt(index)),
+      );
     },
 
-    compress: function (uncompressed: string) {
-      return LZString._compress(uncompressed, 16, function (a: number) {
-        return f(a);
-      });
-    },
-    _compress: function (
+    compress: (uncompressed: string) => mod._compress(uncompressed, 16, (a: number) => f(a)),
+    _compress: (
       uncompressed: string,
       bitsPerChar: number,
-      getCharFromInt: (index: number) => string
-    ) {
-      if (uncompressed == null) return '';
+      getCharFromInt: (index: number) => string,
+    ) => {
+      if (uncompressed === null) {
+        return '';
+      }
 
-      let i,
-        value,
+      let i: number,
+        value: number,
         context_dictionary: Record<string, number> = {},
         context_dictionaryToCreate: Record<string, boolean> = {},
         context_c = '',
@@ -149,24 +158,24 @@ const LZString = (function () {
         context_data = [],
         context_data_val = 0,
         context_data_position = 0,
-        ii;
+        ii: number;
 
       for (ii = 0; ii < uncompressed.length; ii += 1) {
         context_c = uncompressed.charAt(ii);
-        if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+        if (!Object.hasOwn(context_dictionary, context_c)) {
           context_dictionary[context_c] = context_dictSize++;
           context_dictionaryToCreate[context_c] = true;
         }
 
         context_wc = context_w + context_c;
-        if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+        if (Object.hasOwn(context_dictionary, context_wc)) {
           context_w = context_wc;
         } else {
-          if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+          if (Object.hasOwn(context_dictionaryToCreate, context_w)) {
             if (context_w.charCodeAt(0) < 256) {
               for (i = 0; i < context_numBits; i++) {
                 context_data_val = context_data_val << 1;
-                if (context_data_position == bitsPerChar - 1) {
+                if (context_data_position === bitsPerChar - 1) {
                   context_data_position = 0;
                   context_data.push(getCharFromInt(context_data_val));
                   context_data_val = 0;
@@ -177,7 +186,7 @@ const LZString = (function () {
               value = context_w.charCodeAt(0);
               for (i = 0; i < 8; i++) {
                 context_data_val = (context_data_val << 1) | (value & 1);
-                if (context_data_position == bitsPerChar - 1) {
+                if (context_data_position === bitsPerChar - 1) {
                   context_data_position = 0;
                   context_data.push(getCharFromInt(context_data_val));
                   context_data_val = 0;
@@ -190,7 +199,7 @@ const LZString = (function () {
               value = 1;
               for (i = 0; i < context_numBits; i++) {
                 context_data_val = (context_data_val << 1) | value;
-                if (context_data_position == bitsPerChar - 1) {
+                if (context_data_position === bitsPerChar - 1) {
                   context_data_position = 0;
                   context_data.push(getCharFromInt(context_data_val));
                   context_data_val = 0;
@@ -202,7 +211,7 @@ const LZString = (function () {
               value = context_w.charCodeAt(0);
               for (i = 0; i < 16; i++) {
                 context_data_val = (context_data_val << 1) | (value & 1);
-                if (context_data_position == bitsPerChar - 1) {
+                if (context_data_position === bitsPerChar - 1) {
                   context_data_position = 0;
                   context_data.push(getCharFromInt(context_data_val));
                   context_data_val = 0;
@@ -213,8 +222,8 @@ const LZString = (function () {
               }
             }
             context_enlargeIn--;
-            if (context_enlargeIn == 0) {
-              context_enlargeIn = Math.pow(2, context_numBits);
+            if (context_enlargeIn === 0) {
+              context_enlargeIn = 2 ** context_numBits;
               context_numBits++;
             }
             delete context_dictionaryToCreate[context_w];
@@ -222,7 +231,7 @@ const LZString = (function () {
             value = context_dictionary[context_w];
             for (i = 0; i < context_numBits; i++) {
               context_data_val = (context_data_val << 1) | (value & 1);
-              if (context_data_position == bitsPerChar - 1) {
+              if (context_data_position === bitsPerChar - 1) {
                 context_data_position = 0;
                 context_data.push(getCharFromInt(context_data_val));
                 context_data_val = 0;
@@ -233,23 +242,23 @@ const LZString = (function () {
             }
           }
           context_enlargeIn--;
-          if (context_enlargeIn == 0) {
-            context_enlargeIn = Math.pow(2, context_numBits);
+          if (context_enlargeIn === 0) {
+            context_enlargeIn = 2 ** context_numBits;
             context_numBits++;
           }
           // Add wc to the dictionary.
           context_dictionary[context_wc] = context_dictSize++;
-          context_w = String(context_c);
+          context_w = context_c;
         }
       }
 
       // Output the code for w.
       if (context_w !== '') {
-        if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+        if (Object.hasOwn(context_dictionaryToCreate, context_w)) {
           if (context_w.charCodeAt(0) < 256) {
             for (i = 0; i < context_numBits; i++) {
               context_data_val = context_data_val << 1;
-              if (context_data_position == bitsPerChar - 1) {
+              if (context_data_position === bitsPerChar - 1) {
                 context_data_position = 0;
                 context_data.push(getCharFromInt(context_data_val));
                 context_data_val = 0;
@@ -260,7 +269,7 @@ const LZString = (function () {
             value = context_w.charCodeAt(0);
             for (i = 0; i < 8; i++) {
               context_data_val = (context_data_val << 1) | (value & 1);
-              if (context_data_position == bitsPerChar - 1) {
+              if (context_data_position === bitsPerChar - 1) {
                 context_data_position = 0;
                 context_data.push(getCharFromInt(context_data_val));
                 context_data_val = 0;
@@ -273,7 +282,7 @@ const LZString = (function () {
             value = 1;
             for (i = 0; i < context_numBits; i++) {
               context_data_val = (context_data_val << 1) | value;
-              if (context_data_position == bitsPerChar - 1) {
+              if (context_data_position === bitsPerChar - 1) {
                 context_data_position = 0;
                 context_data.push(getCharFromInt(context_data_val));
                 context_data_val = 0;
@@ -285,7 +294,7 @@ const LZString = (function () {
             value = context_w.charCodeAt(0);
             for (i = 0; i < 16; i++) {
               context_data_val = (context_data_val << 1) | (value & 1);
-              if (context_data_position == bitsPerChar - 1) {
+              if (context_data_position === bitsPerChar - 1) {
                 context_data_position = 0;
                 context_data.push(getCharFromInt(context_data_val));
                 context_data_val = 0;
@@ -296,8 +305,8 @@ const LZString = (function () {
             }
           }
           context_enlargeIn--;
-          if (context_enlargeIn == 0) {
-            context_enlargeIn = Math.pow(2, context_numBits);
+          if (context_enlargeIn === 0) {
+            context_enlargeIn = 2 ** context_numBits;
             context_numBits++;
           }
           delete context_dictionaryToCreate[context_w];
@@ -305,7 +314,7 @@ const LZString = (function () {
           value = context_dictionary[context_w];
           for (i = 0; i < context_numBits; i++) {
             context_data_val = (context_data_val << 1) | (value & 1);
-            if (context_data_position == bitsPerChar - 1) {
+            if (context_data_position === bitsPerChar - 1) {
               context_data_position = 0;
               context_data.push(getCharFromInt(context_data_val));
               context_data_val = 0;
@@ -316,8 +325,8 @@ const LZString = (function () {
           }
         }
         context_enlargeIn--;
-        if (context_enlargeIn == 0) {
-          context_enlargeIn = Math.pow(2, context_numBits);
+        if (context_enlargeIn === 0) {
+          context_enlargeIn = 2 ** context_numBits;
           context_numBits++;
         }
       }
@@ -326,7 +335,7 @@ const LZString = (function () {
       value = 2;
       for (i = 0; i < context_numBits; i++) {
         context_data_val = (context_data_val << 1) | (value & 1);
-        if (context_data_position == bitsPerChar - 1) {
+        if (context_data_position === bitsPerChar - 1) {
           context_data_position = 0;
           context_data.push(getCharFromInt(context_data_val));
           context_data_val = 0;
@@ -339,41 +348,41 @@ const LZString = (function () {
       // Flush the last char
       while (true) {
         context_data_val = context_data_val << 1;
-        if (context_data_position == bitsPerChar - 1) {
+        if (context_data_position === bitsPerChar - 1) {
           context_data.push(getCharFromInt(context_data_val));
           break;
-        } else context_data_position++;
+        } else {
+          context_data_position++;
+        }
       }
       return context_data.join('');
     },
 
-    decompress: function (compressed: string | null) {
-      if (compressed == null) return '';
-      if (compressed == '') return null;
-      return LZString._decompress(compressed.length, 32768, function (index) {
-        return compressed.charCodeAt(index);
-      });
+    decompress: (compressed: string | null) => {
+      if (compressed === null) {
+        return '';
+      }
+      if (compressed === '') {
+        return null;
+      }
+      return mod._decompress(compressed.length, 32768, (index) => compressed.charCodeAt(index));
     },
 
-    _decompress: function (
-      length: number,
-      resetValue: number,
-      getNextValue: (index: number) => number
-    ) {
+    _decompress: (length: number, resetValue: number, getNextValue: (index: number) => number) => {
       let dictionary: string[] = [],
-        next,
+        // next,
         enlargeIn = 4,
         dictSize = 4,
         numBits = 3,
         entry = '',
         result: string[] = [],
-        i,
-        w,
-        bits,
-        resb,
-        maxpower,
-        power,
-        c,
+        i: number,
+        w: string,
+        bits: number,
+        resb: number,
+        maxpower: number,
+        power: number,
+        c: string,
         data = { val: getNextValue(0), position: resetValue, index: 1 };
 
       for (i = 0; i < 3; i += 1) {
@@ -381,12 +390,12 @@ const LZString = (function () {
       }
 
       bits = 0;
-      maxpower = Math.pow(2, 2);
+      maxpower = 2 ** 2;
       power = 1;
-      while (power != maxpower) {
+      while (power !== maxpower) {
         resb = data.val & data.position;
         data.position >>= 1;
-        if (data.position == 0) {
+        if (data.position === 0) {
           data.position = resetValue;
           data.val = getNextValue(data.index++);
         }
@@ -394,15 +403,15 @@ const LZString = (function () {
         power <<= 1;
       }
 
-      switch ((next = bits)) {
+      switch (bits) {
         case 0:
           bits = 0;
-          maxpower = Math.pow(2, 8);
+          maxpower = 2 ** 8;
           power = 1;
-          while (power != maxpower) {
+          while (power !== maxpower) {
             resb = data.val & data.position;
             data.position >>= 1;
-            if (data.position == 0) {
+            if (data.position === 0) {
               data.position = resetValue;
               data.val = getNextValue(data.index++);
             }
@@ -413,12 +422,12 @@ const LZString = (function () {
           break;
         case 1:
           bits = 0;
-          maxpower = Math.pow(2, 16);
+          maxpower = 2 ** 16;
           power = 1;
-          while (power != maxpower) {
+          while (power !== maxpower) {
             resb = data.val & data.position;
             data.position >>= 1;
-            if (data.position == 0) {
+            if (data.position === 0) {
               data.position = resetValue;
               data.val = getNextValue(data.index++);
             }
@@ -443,12 +452,12 @@ const LZString = (function () {
         }
 
         bits = 0;
-        maxpower = Math.pow(2, numBits);
+        maxpower = 2 ** numBits;
         power = 1;
-        while (power != maxpower) {
+        while (power !== maxpower) {
           resb = data.val & data.position;
           data.position >>= 1;
-          if (data.position == 0) {
+          if (data.position === 0) {
             data.position = resetValue;
             data.val = getNextValue(data.index++);
           }
@@ -459,12 +468,12 @@ const LZString = (function () {
         switch ((c = bits)) {
           case 0:
             bits = 0;
-            maxpower = Math.pow(2, 8);
+            maxpower = 2 ** 8;
             power = 1;
-            while (power != maxpower) {
+            while (power !== maxpower) {
               resb = data.val & data.position;
               data.position >>= 1;
-              if (data.position == 0) {
+              if (data.position === 0) {
                 data.position = resetValue;
                 data.val = getNextValue(data.index++);
               }
@@ -478,12 +487,12 @@ const LZString = (function () {
             break;
           case 1:
             bits = 0;
-            maxpower = Math.pow(2, 16);
+            maxpower = 2 ** 16;
             power = 1;
-            while (power != maxpower) {
+            while (power !== maxpower) {
               resb = data.val & data.position;
               data.position >>= 1;
-              if (data.position == 0) {
+              if (data.position === 0) {
                 data.position = resetValue;
                 data.val = getNextValue(data.index++);
               }
@@ -498,8 +507,8 @@ const LZString = (function () {
             return result.join('');
         }
 
-        if (enlargeIn == 0) {
-          enlargeIn = Math.pow(2, numBits);
+        if (enlargeIn === 0) {
+          enlargeIn = 2 ** numBits;
           numBits++;
         }
 
@@ -520,14 +529,14 @@ const LZString = (function () {
 
         w = entry;
 
-        if (enlargeIn == 0) {
-          enlargeIn = Math.pow(2, numBits);
+        if (enlargeIn === 0) {
+          enlargeIn = 2 ** numBits;
           numBits++;
         }
       }
-    }
+    },
   };
-  return LZString;
+  return mod;
 })();
 
 function isString(value: unknown): value is string {
@@ -542,7 +551,9 @@ function isUint8Array(value: unknown): value is Uint8Array {
 export const LZ = {
   /** 编码为字符串 */
   Encode(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.compress(data);
     } catch {
@@ -551,7 +562,9 @@ export const LZ = {
   },
   /** 编码为 Base64 */
   ToBase64(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.compressToBase64(data);
     } catch {
@@ -560,7 +573,9 @@ export const LZ = {
   },
   /** 编码为 URIComponent */
   ToURIComponent(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.compressToEncodedURIComponent(data);
     } catch {
@@ -569,7 +584,9 @@ export const LZ = {
   },
   /** 编码为 Uint8Array */
   ToUint8Array(data: string): Uint8Array {
-    if (!isString(data)) return new Uint8Array(0);
+    if (!isString(data)) {
+      return new Uint8Array(0);
+    }
     try {
       return LZString.compressToUint8Array(data);
     } catch {
@@ -578,7 +595,9 @@ export const LZ = {
   },
   /** 编码为 UTF16 */
   ToUTF16(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.compressToUTF16(data);
     } catch {
@@ -587,7 +606,9 @@ export const LZ = {
   },
   /** 从字符串解码 */
   Decode(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.decompress(data) ?? '';
     } catch {
@@ -596,7 +617,9 @@ export const LZ = {
   },
   /** 从 Base64 解码 */
   FromBase64(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.decompressFromBase64(data) ?? '';
     } catch {
@@ -605,7 +628,9 @@ export const LZ = {
   },
   /** 从 URIComponent 解码 */
   FromURIComponent(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.decompressFromEncodedURIComponent(data) ?? '';
     } catch {
@@ -614,7 +639,9 @@ export const LZ = {
   },
   /** 从 Uint8Array 解码 */
   FromUint8Array(data: Uint8Array): string {
-    if (!isUint8Array(data)) return '';
+    if (!isUint8Array(data)) {
+      return '';
+    }
     try {
       return LZString.decompressFromUint8Array(data) ?? '';
     } catch {
@@ -623,11 +650,13 @@ export const LZ = {
   },
   /** 从 UTF16 解码 */
   FromUTF16(data: string): string {
-    if (!isString(data)) return '';
+    if (!isString(data)) {
+      return '';
+    }
     try {
       return LZString.decompressFromUTF16(data) ?? '';
     } catch {
       return '';
     }
-  }
+  },
 };

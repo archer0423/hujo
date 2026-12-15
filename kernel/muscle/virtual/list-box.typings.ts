@@ -8,11 +8,11 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Constructor, Node } from 'cc';
+import type { Constructor, Node } from 'cc';
 
-import { CargoGuiURI } from '../../knot/gui/gui.typings';
-import { ListItem } from './list-item';
-import { ListView } from './list-view';
+import type { CargoGuiURI } from '../../knot/gui/gui.typings';
+import type { ListItem } from './list-item';
+import type { ListView } from './list-view';
 
 /** 虚拟列表配置 */
 export interface ListBoxOptions<V extends ListView> {

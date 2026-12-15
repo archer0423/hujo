@@ -8,19 +8,18 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Button, EventMouse, Node } from 'cc';
+import type { EventMouse } from 'cc';
+import { Button, Node } from 'cc';
 
 import { QuickInvoke } from './invoker';
 
 /** 悬停回调接口 */
-export interface Hover {
-  (hoverIn: boolean, ...args: any[]): void;
-}
+export type Hover = (hoverIn: boolean, ...args: any[]) => void;
 
 /** 悬停节点接口 */
 interface HoverNode extends Node {
-  __hover_unbinder__?: Function;
-  __hover_items__?: Map<string, Function>;
+  __hover_unbinder__?: () => void;
+  __hover_items__?: Map<string, () => void>;
 }
 
 /** 悬停选项 */
@@ -72,7 +71,7 @@ export function QuickBindHover(node: Button | Node, options: HoverOptions) {
   target.on(Node.EventType.MOUSE_LEAVE, onExit);
 
   if (!target.__hover_unbinder__) {
-    const unbinder = (target.__hover_unbinder__ = function () {
+    const unbinder = (target.__hover_unbinder__ = () => {
       delete target.__hover_unbinder__;
       QuickUnbindAllHover(node);
     });

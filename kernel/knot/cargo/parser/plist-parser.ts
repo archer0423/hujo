@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { AtlasConfig, AtlasFrameDef } from '../cargo.typings';
+import type { AtlasConfig, AtlasFrameDef } from '../cargo.typings';
 
 /** plist token：键、值或容器边界 */
 type Token = { kind: 'key' | 'value'; value: string } | { kind: 'dict' | 'end' };
@@ -28,12 +28,12 @@ const XML_ENTITIES = Object.assign(Object.create(null), {
   lt: '<',
   gt: '>',
   quot: '"',
-  apos: "'"
+  apos: "'",
 }) as Record<string, string>;
 
 /** 仅用于自有属性判定 */
 function hasOwnKey(table: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(table, key);
+  return Object.hasOwn(table, key);
 }
 
 /** 解码 XML 实体（TexturePacker 会把 `&` 等字符写成实体） */
@@ -195,7 +195,7 @@ export function ParsePlistAtlas(content: string): AtlasConfig {
         rect: readRect(fd.frame),
         rotated: readBool(fd.rotated),
         offset: readPoint(fd.offset),
-        originalSize: readSize(fd.sourceSize)
+        originalSize: readSize(fd.sourceSize),
       };
     } else if (hasOwnKey(fd, 'textureRect')) {
       // format 3：textureRect 提供原点，spriteSize 提供存储方向尺寸
@@ -205,11 +205,11 @@ export function ParsePlistAtlas(content: string): AtlasConfig {
           x: origin.x,
           y: origin.y,
           width: readSize(fd.spriteSize).width,
-          height: readSize(fd.spriteSize).height
+          height: readSize(fd.spriteSize).height,
         },
         rotated: readBool(fd.textureRotated),
         offset: readPoint(fd.spriteOffset),
-        originalSize: readSize(fd.spriteSourceSize)
+        originalSize: readSize(fd.spriteSourceSize),
       };
     } else {
       throw new Error(`不支持的图集帧格式 >>> ${name}`);

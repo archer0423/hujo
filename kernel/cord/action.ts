@@ -16,7 +16,7 @@ export enum ActionState {
   Idle,
   Playing,
   Success,
-  Failure
+  Failure,
 }
 
 /**

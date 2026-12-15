@@ -11,13 +11,13 @@
 import { journal } from '../../core/journal';
 import { Knot } from '../../core/knot';
 import { RunSync } from '../../skill/might';
-import {
+import type {
   AffairApi,
   AffairChannelApi,
   AffairListener,
   AffairOptions,
   AffairPacket,
-  AffairStats
+  AffairStats,
 } from './affair.typings';
 
 /**
@@ -94,7 +94,7 @@ export class AffairChannel implements AffairChannelApi {
     event: string,
     process: (message: AffairPacket) => void,
     ambient: unknown,
-    once?: boolean
+    once?: boolean,
   ): void {
     if (ambient === undefined || ambient === null) {
       this.__logger.error('<AffairChannel> ambient 不允许为空');
@@ -144,10 +144,10 @@ export class AffairChannel implements AffairChannelApi {
     }
   }
 
-  public removeAmbient(ambient: unknown, event?: string): void {
-    if (event) {
-      if (this.__listeners.has(event)) {
-        const processMap = this.__listeners.get(event)!;
+  public removeAmbient(ambient: unknown, evt?: string): void {
+    if (evt) {
+      if (this.__listeners.has(evt)) {
+        const processMap = this.__listeners.get(evt)!;
         // 遍历所有 process，删除指定 ambient
         // 注意：这里仍然是 O(n)，但通常 unlistenAmbient 使用较少
         for (const [process, ambientMap] of processMap) {
@@ -159,7 +159,7 @@ export class AffairChannel implements AffairChannelApi {
 
         // 如果该 event 已无任何监听器，清理 event 条目
         if (processMap.size === 0) {
-          this.__listeners.delete(event);
+          this.__listeners.delete(evt);
         }
       }
     } else {
@@ -202,7 +202,7 @@ export class AffairChannel implements AffairChannelApi {
 
     // 快照迭代，避免在回调中修改 Map 导致迭代异常
     const processEntries = Array.from(processMap.entries());
-    for (const [process, ambientMap] of processEntries) {
+    for (const [process] of processEntries) {
       const currentProcessMap = this.__listeners.get(msg.event);
       if (!currentProcessMap) {
         break;
@@ -230,7 +230,9 @@ export class AffairChannel implements AffairChannelApi {
           }
         }
         const err = RunSync(processFn, ambientObj, msg)[1];
-        if (err) this.__logger.error('<AffairChannel> 监听器执行报错：', err);
+        if (err) {
+          this.__logger.error('<AffairChannel> 监听器执行报错：', err);
+        }
       }
       // 如果 event 已被删除，跳出外层循环
       if (!this.__listeners.has(msg.event)) {
@@ -323,7 +325,9 @@ export class Affair extends Knot<AffairOptions> implements AffairApi {
   }
 
   public clear() {
-    this.__channels.forEach((channel) => channel.clear());
+    this.__channels.forEach((channel) => {
+      channel.clear();
+    });
     this.__channels.clear();
   }
 

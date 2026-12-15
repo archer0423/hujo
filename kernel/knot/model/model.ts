@@ -8,12 +8,12 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Constructor } from 'cc';
+import type { Constructor } from 'cc';
 
 import { Knot } from '../../core/knot';
-import { DTO } from './dto';
-import { ModelApi, ModelOptions } from './model.typings';
-import { VO } from './vo';
+import type { DTO } from './dto';
+import type { ModelApi, ModelOptions } from './model.typings';
+import type { VO } from './vo';
 
 /** 数据模型结点 */
 export class Model extends Knot<ModelOptions> implements ModelApi {

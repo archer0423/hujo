@@ -8,11 +8,11 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Component, Constructor, Node } from 'cc';
+import type { Component, Constructor, Node } from 'cc';
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { GuiPresenter, GuiView } from './view';
-import { GuiViewApi } from './view.typings';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { GuiPresenter, GuiView } from './view';
+import type { GuiViewApi } from './view.typings';
 
 /** Gui 视图资产 */
 export type CargoGuiURI = `${string}@${string}#prefab`;
@@ -42,7 +42,7 @@ export enum GuiLayer {
   /** 紧急模态弹窗层（三级界面，小窗，维护通知，网络断开） */
   Alert,
   /** 顶层 */
-  Top
+  Top,
 }
 
 /** Gui 视图结构构造 */

@@ -11,8 +11,8 @@
 import { UITransform } from 'cc';
 
 import { SetProperty } from '../../skill/dict';
-import { TableBoxOptions } from './table-box.typings';
-import { TableView } from './table-view';
+import type { TableBoxOptions } from './table-box.typings';
+import type { TableView } from './table-view';
 
 /**
  * 创建虚拟表格

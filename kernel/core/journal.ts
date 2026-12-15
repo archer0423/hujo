@@ -16,7 +16,7 @@ export enum JournalLevel {
   Info = 1,
   Warn = 2,
   Error = 3,
-  Disable = 99
+  Disable = 99,
 }
 
 /** 日志分级映射 */
@@ -25,7 +25,7 @@ export enum JournalLevelLiteral {
   Info = 'info',
   Warn = 'warn',
   Error = 'error',
-  Disable = 'disable'
+  Disable = 'disable',
 }
 
 /** 分级句柄 */
@@ -34,7 +34,7 @@ const JOURNAL_METHODS = {
   [JournalLevel.Info]: console.info,
   [JournalLevel.Warn]: console.warn,
   [JournalLevel.Error]: console.error,
-  [JournalLevel.Disable]: function () {}
+  [JournalLevel.Disable]: () => {},
 };
 
 /** 分级样式：标记与颜色 */
@@ -42,7 +42,7 @@ export type JournalLevelStyle = [
   /** 分级标记，输出于日志头部，如 "[Debug]" */
   label: string,
   /** 分级颜色，支持任意 CSS 颜色值；留空表示不着色 */
-  color: string
+  color: string,
 ];
 
 /** 分级样式表 */
@@ -61,7 +61,7 @@ export class JournalLogger {
   public constructor(
     public readonly trait: string,
     journal: Journal,
-    level: JournalLevel
+    level: JournalLevel,
   ) {
     this.__journal = journal;
     this.__level = level;
@@ -118,9 +118,15 @@ export class JournalLogger {
    * @returns
    */
   private __log(outputLevel: JournalLevel, title: string, ...args: unknown[]) {
-    if (outputLevel === JournalLevel.Disable) return;
-    if (outputLevel < this.__level) return;
-    if (this.__journal.muted) return;
+    if (outputLevel === JournalLevel.Disable) {
+      return;
+    }
+    if (outputLevel < this.__level) {
+      return;
+    }
+    if (this.__journal.muted) {
+      return;
+    }
 
     const method = JOURNAL_METHODS[outputLevel];
     const date = HmsmOf();
@@ -131,7 +137,7 @@ export class JournalLogger {
         `%c ${label} ${date} ${this.trait} > %c${title}`,
         `color:${color};`,
         `color:${color};font-weight:bold;`,
-        ...args
+        ...args,
       );
     } else {
       method.call(console, `${label} ${this.trait} > ${title}`, ...args);
@@ -182,11 +188,21 @@ class Journal {
    * @param styles 分级样式表
    */
   public applyStyles(styles: Partial<JournalLevelStyles>) {
-    if (styles.debug) this.applyStyle(JournalLevelLiteral.Debug, styles.debug);
-    if (styles.info) this.applyStyle(JournalLevelLiteral.Info, styles.info);
-    if (styles.warn) this.applyStyle(JournalLevelLiteral.Warn, styles.warn);
-    if (styles.error) this.applyStyle(JournalLevelLiteral.Error, styles.error);
-    if (styles.disable) this.applyStyle(JournalLevelLiteral.Disable, styles.disable);
+    if (styles.debug) {
+      this.applyStyle(JournalLevelLiteral.Debug, styles.debug);
+    }
+    if (styles.info) {
+      this.applyStyle(JournalLevelLiteral.Info, styles.info);
+    }
+    if (styles.warn) {
+      this.applyStyle(JournalLevelLiteral.Warn, styles.warn);
+    }
+    if (styles.error) {
+      this.applyStyle(JournalLevelLiteral.Error, styles.error);
+    }
+    if (styles.disable) {
+      this.applyStyle(JournalLevelLiteral.Disable, styles.disable);
+    }
   }
 
   /**
@@ -195,10 +211,18 @@ class Journal {
    * @returns 所属分级样式
    */
   public styleOf(level: JournalLevel) {
-    if (level === JournalLevel.Debug) return this.__styles.debug;
-    if (level === JournalLevel.Info) return this.__styles.info;
-    if (level === JournalLevel.Warn) return this.__styles.warn;
-    if (level === JournalLevel.Error) return this.__styles.error;
+    if (level === JournalLevel.Debug) {
+      return this.__styles.debug;
+    }
+    if (level === JournalLevel.Info) {
+      return this.__styles.info;
+    }
+    if (level === JournalLevel.Warn) {
+      return this.__styles.warn;
+    }
+    if (level === JournalLevel.Error) {
+      return this.__styles.error;
+    }
     return this.__styles.disable;
   }
 
@@ -236,7 +260,7 @@ class Journal {
     info: ['🟦', '#0986FF'],
     warn: ['🟨', '#E6A23C'],
     error: ['🟥', '#D93026'],
-    disable: ['🚫', '']
+    disable: ['🚫', ''],
   };
 }
 

@@ -26,7 +26,7 @@ export function FmtString(template: string, ...args: any[]) {
     if (typeof params === 'object' && params !== null && !Array.isArray(params)) {
       return template.replace(/{([^{}]*)}/g, (match, key) => {
         // 仅读取自有键，防止 __proto__/constructor 等原型链键输出垃圾
-        const value = Object.prototype.hasOwnProperty.call(params, key) ? params[key] : undefined;
+        const value = Object.hasOwn(params, key) ? params[key] : undefined;
         return value !== undefined && value !== null ? String(value) : match;
       });
     }
@@ -64,10 +64,12 @@ export function IsBlankString(str: string) {
  * @returns 截断后的字符串
  */
 export function TruncateString(str: string, maxLength: number, ellipsis: string = '...') {
+  // oxlint-disable-next-line no-misused-spread
   const chars = [...str];
   if (chars.length <= maxLength) {
     return chars.join('');
   }
+  // oxlint-disable-next-line no-misused-spread
   const ellipsisLength = [...ellipsis].length;
   if (maxLength <= ellipsisLength) {
     return chars.slice(0, maxLength).join('');
@@ -84,8 +86,8 @@ export function Capitalize(str: string) {
   if (!str || str.length === 0) {
     return str;
   }
-  const chars = [...str];
-  return chars[0].toUpperCase() + chars.slice(1).join('');
+
+  return str[0].toUpperCase() + str.slice(1);
 }
 
 /**
@@ -97,8 +99,7 @@ export function Uncapitalize(str: string) {
   if (!str || str.length === 0) {
     return str;
   }
-  const chars = [...str];
-  return chars[0].toLowerCase() + chars.slice(1).join('');
+  return str[0].toLowerCase() + str.slice(1);
 }
 
 /**
@@ -107,7 +108,8 @@ export function Uncapitalize(str: string) {
  * @returns 转换后的字符串
  */
 export function ReverseString(str: string) {
-  return [...str].reverse().join('');
+  // oxlint-disable-next-line no-misused-spread
+  return [...str].toReversed().join('');
 }
 
 /**
@@ -118,16 +120,20 @@ export function ReverseString(str: string) {
  * @returns 填充后的字符串
  */
 export function PadStart(str: string, targetLength: number, padString: string) {
-  if (!padString) return str;
+  if (!padString) {
+    return str;
+  }
   const strLen = GetCharCount(str);
-  if (strLen >= targetLength) return str;
+  if (strLen >= targetLength) {
+    return str;
+  }
   const padLen = targetLength - strLen;
   const repeatTimes = Math.ceil(padLen / GetCharCount(padString));
   let pad = '';
-  for (let i = 0; i < repeatTimes; i++) pad += padString;
-  const padArray = [...pad];
-  pad = padArray.slice(0, padLen).join('');
-  return pad + str;
+  for (let i = 0; i < repeatTimes; i++) {
+    pad += padString;
+  }
+  return pad.slice(0, padLen) + str;
 }
 
 /**
@@ -138,16 +144,20 @@ export function PadStart(str: string, targetLength: number, padString: string) {
  * @returns 填充后的字符串
  */
 export function PadEnd(str: string, targetLength: number, padString: string) {
-  if (!padString) return str;
+  if (!padString) {
+    return str;
+  }
   const strLen = GetCharCount(str);
-  if (strLen >= targetLength) return str;
+  if (strLen >= targetLength) {
+    return str;
+  }
   const padLen = targetLength - strLen;
   const repeatTimes = Math.ceil(padLen / GetCharCount(padString));
   let pad = '';
-  for (let i = 0; i < repeatTimes; i++) pad += padString;
-  const padArray = [...pad];
-  pad = padArray.slice(0, padLen).join('');
-  return str + pad;
+  for (let i = 0; i < repeatTimes; i++) {
+    pad += padString;
+  }
+  return str + pad.slice(0, padLen);
 }
 
 /**
@@ -184,6 +194,8 @@ const NumberFormats: Record<string, Intl.NumberFormat> = Object.create(null);
  */
 export function ToThousands(num: number | string, locales = 'en-US') {
   const value = typeof num === 'string' ? Number(num) : num;
-  if (Number.isNaN(value)) return '';
+  if (Number.isNaN(value)) {
+    return '';
+  }
   return (NumberFormats[locales] ??= new Intl.NumberFormat(locales)).format(value);
 }

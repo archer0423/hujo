@@ -291,8 +291,8 @@ const EXPRESSIONS = {
     '381': /^\+381\d{8,9}$/,
     '263': /^\+263\d{9}$/,
     '243': /^\+243\d{9}$/,
-    '260': /^\+260\d{9}$/
-  }
+    '260': /^\+260\d{9}$/,
+  },
 } as const;
 
 /**
@@ -330,7 +330,7 @@ export function IsEmail(email: string): boolean {
  */
 export function IsPhoneNo(
   phoneNumber: string,
-  countryCode: keyof typeof EXPRESSIONS.PHONE_BY_COUNTRY_CODE
+  countryCode: keyof typeof EXPRESSIONS.PHONE_BY_COUNTRY_CODE,
 ): boolean {
   const regex = EXPRESSIONS.PHONE_BY_COUNTRY_CODE[countryCode];
   if (regex) {
@@ -790,7 +790,7 @@ export function MaskPhone(phone: string): string {
   if (cleaned.length !== 11) {
     return '*'.repeat(phone.length);
   }
-  return cleaned.slice(0, 3) + '****' + cleaned.slice(7);
+  return `${cleaned.slice(0, 3)}****${cleaned.slice(7)}`;
 }
 
 /**
@@ -802,7 +802,7 @@ export function MaskIdCard(idCard: string): string {
   if (idCard.length !== 18) {
     return '*'.repeat(idCard.length);
   }
-  return idCard.slice(0, 6) + '********' + idCard.slice(14);
+  return `${idCard.slice(0, 6)}********${idCard.slice(14)}`;
 }
 
 /**
@@ -815,7 +815,7 @@ export function MaskBankCard(cardNumber: string): string {
   if (cleaned.length < 9) {
     return '*'.repeat(cardNumber.length);
   }
-  return cleaned.slice(0, 4) + '****' + cleaned.slice(-4);
+  return `${cleaned.slice(0, 4)}****${cleaned.slice(-4)}`;
 }
 
 /**

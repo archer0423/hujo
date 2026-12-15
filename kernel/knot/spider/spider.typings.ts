@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
 
 /** Cocos Creator Spider */
 export interface CCSpider {

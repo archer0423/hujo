@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { Clock } from './timer';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { Clock } from './timer';
 
 /** 时钟详情 */
 export interface ClockStats {
@@ -45,7 +45,7 @@ export interface AlarmApi {
   addFrameListener(
     process: (dt: number) => void,
     ambient: unknown,
-    once: boolean
+    once: boolean,
   ): void /**
    * 添加计次监听器
    * @param process 处方
@@ -55,7 +55,7 @@ export interface AlarmApi {
   addCountListener(
     process: (count: number, total: number) => void,
     ambient: unknown,
-    once: boolean
+    once: boolean,
   ): void;
   /**
    * 添加计频监听器
@@ -126,7 +126,7 @@ export interface ClockApi {
     interval: number,
     total: number,
     process: (count: number, total: number) => void,
-    ambient: unknown
+    ambient: unknown,
   ): number;
   /**
    * 创建永久执行闹钟
@@ -140,7 +140,7 @@ export interface ClockApi {
     delay: number,
     interval: number,
     process: (count: number, total: number) => void,
-    ambient: unknown
+    ambient: unknown,
   ): number;
   /**
    * 创建每帧执行闹钟

@@ -8,10 +8,10 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { AudioSource } from 'cc';
+import type { AudioSource } from 'cc';
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { CargoURI } from '../cargo/cargo.typings';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { CargoURI } from '../cargo/cargo.typings';
 
 /** 音频类型 */
 export type SoundType = 'effect' | 'music' | 'one-shot-effect';

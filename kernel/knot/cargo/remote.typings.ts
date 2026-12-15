@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { CargoRemoteURI } from './cargo.typings';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { CargoRemoteURI } from './cargo.typings';
 
 /** 远程加载器配置 */
 export interface CargoRemoteOptions extends KnotOptions {

@@ -8,10 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import {
-  dragonBones,
-  js,
-  sp,
+import type {
   AudioSource,
   BlockInputEvents,
   Button,
@@ -19,6 +16,7 @@ import {
   Canvas,
   Component,
   Constructor,
+  dragonBones,
   EditBox,
   Graphics,
   Label,
@@ -35,6 +33,7 @@ import {
   Slider,
   Sorting2D,
   Sprite,
+  sp,
   TiledMap,
   TiledTile,
   Toggle,
@@ -42,11 +41,11 @@ import {
   UITransform,
   VideoPlayer,
   WebView,
-  Widget
+  Widget,
 } from 'cc';
+import { js } from 'cc';
 
 import { journal } from '../core/journal';
-import { QuickInvoke } from './invoker';
 
 /** UI 组件别名 */
 const uiPropsAlias: Record<string, string> = {
@@ -79,7 +78,7 @@ const uiPropsAlias: Record<string, string> = {
   Skeleton: 'spine',
   ArmatureDisplay: 'loong',
   Sorting2D: 'sorting2d',
-  RigidBody2D: 'body2d'
+  RigidBody2D: 'body2d',
 } as const;
 
 /** UI 组件 */
@@ -156,7 +155,7 @@ export function GetUiProps(node: Node): Partial<UiProps> {
  */
 export function BuildSchema(
   root: Node,
-  struct: Record<string, [path: string, ctor: Constructor<Node | Component>]>
+  struct: Record<string, [path: string, ctor: Constructor<Node | Component>]>,
 ) {
   const schema: Record<string, Node | Component | undefined> = {};
   for (const alias in struct) {

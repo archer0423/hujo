@@ -8,13 +8,13 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
 
 /** 事件监听器 */
 export type AffairListener = [
   process: (message: AffairPacket) => void,
   ambient: unknown,
-  once: boolean
+  once: boolean,
 ];
 
 /** 消息数据包 */
@@ -62,7 +62,7 @@ export interface AffairChannelApi {
     event: string,
     process: (message: AffairPacket) => void,
     ambient: unknown,
-    once?: boolean
+    once?: boolean,
   ): void;
   /**
    * 撤销指定监听器

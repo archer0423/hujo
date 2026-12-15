@@ -77,17 +77,23 @@ export class LinkedList<T> {
 
   /** 移除并返回头节点的值 */
   public shift(): T | undefined {
-    if (!this.__head) return undefined;
+    if (!this.__head) {
+      return undefined;
+    }
     const value = this.__head.value;
     this.__head = this.__head.next;
-    if (!this.__head) this.__tail = null; // 链表变空
+    if (!this.__head) {
+      this.__tail = null;
+    } // 链表变空
     this.__size--;
     return value;
   }
 
   /** 移除并返回尾节点的值（需要遍历） */
   public pop(): T | undefined {
-    if (!this.__head) return undefined;
+    if (!this.__head) {
+      return undefined;
+    }
     if (this.__head === this.__tail) {
       // 只有一个节点
       const value = this.__head.value;
@@ -112,7 +118,9 @@ export class LinkedList<T> {
     let current = this.__head;
     let idx = 0;
     while (current) {
-      if (predicate(current.value, idx)) return current;
+      if (predicate(current.value, idx)) {
+        return current;
+      }
       current = current.next;
       idx++;
     }
@@ -121,7 +129,9 @@ export class LinkedList<T> {
 
   /** 删除第一个满足条件的节点，返回是否成功 */
   public remove(predicate: (value: T, index: number) => boolean): boolean {
-    if (!this.__head) return false;
+    if (!this.__head) {
+      return false;
+    }
 
     // 删除头节点
     if (predicate(this.__head.value, 0)) {
@@ -135,7 +145,9 @@ export class LinkedList<T> {
     while (current) {
       if (predicate(current.value, idx)) {
         prev.next = current.next;
-        if (current === this.__tail) this.__tail = prev;
+        if (current === this.__tail) {
+          this.__tail = prev;
+        }
         this.__size--;
         return true;
       }
@@ -157,7 +169,9 @@ export class LinkedList<T> {
       // 提前保存后继：Remove 当前节点（其后继被改写）后也能继续沿原链走完
       const next = current.next;
       callback(current.value, idx);
-      if (current === end) break;
+      if (current === end) {
+        break;
+      }
       current = next;
       idx++;
     }

@@ -9,14 +9,10 @@
  *******************************************/
 
 /** 异步操作函数类型 */
-export interface AsyncOperation<P extends unknown[] = [], R = void> {
-  (...args: P): Promise<R>;
-}
+export type AsyncOperation<P extends unknown[] = [], R = void> = (...args: P) => Promise<R>;
 
 /** 同步操作函数类型 */
-export interface SyncOperation<P extends unknown[] = [], R = void> {
-  (...args: P): R;
-}
+export type SyncOperation<P extends unknown[] = [], R = void> = (...args: P) => R;
 
 /** 将任意抛出值归一化为 Error（跨 realm 的 Error 与 DOMException 不满足 instanceof，会被包装为普通 Error） */
 function normalizeError(err: unknown): Error {
@@ -50,7 +46,7 @@ export function RunSync<P extends unknown[], T = unknown>(
  * @returns [结果, undefined] 或 [undefined, Error]
  */
 export async function RunAsync<T = unknown>(
-  task: Promise<T> | AsyncOperation<[], T>
+  task: Promise<T> | AsyncOperation<[], T>,
 ): Promise<[T?, Error?]> {
   try {
     const data = await (typeof task === 'function' ? task() : task);

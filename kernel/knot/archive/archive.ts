@@ -12,14 +12,14 @@ import { sys } from 'cc';
 
 import { journal } from '../../core/journal';
 import { Knot } from '../../core/knot';
-import {
+import type {
   ArchiveApi,
   ArchiveDocumentApi,
   ArchiveField,
   ArchiveItemKey,
   ArchiveItemValue,
   ArchiveListener,
-  ArchiveOptions
+  ArchiveOptions,
 } from './archive.typings';
 
 /** 存档 */
@@ -38,7 +38,7 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     public readonly doc: string,
     public readonly app: string,
     private readonly __serialize: ArchiveOptions['serialize'],
-    private readonly __deserialize: ArchiveOptions['deserialize']
+    private readonly __deserialize: ArchiveOptions['deserialize'],
   ) {
     this.__fields = new Map();
     this.__dirtyFields = new Set();
@@ -196,7 +196,7 @@ export class ArchiveDocument implements ArchiveDocumentApi {
    */
   private __load(trait: ArchiveItemKey, defalut: ArchiveItemValue) {
     const key = `${this.app}@${this.doc}:${trait}`;
-    if (!this.__isLegalType(this.__pinch(trait as ArchiveItemKey)[1])) {
+    if (!this.__isLegalType(this.__pinch(trait)[1])) {
       throw `不合法的字段标识 >>> ${key}`;
     }
 
@@ -206,18 +206,19 @@ export class ArchiveDocument implements ArchiveDocumentApi {
       if (this.__deserialize) {
         val = this.__deserialize(val);
       }
-      const [raw, type] = this.__pinch(val as ArchiveItemKey);
+      const [raw, type] = this.__pinch(val);
       if (typeof raw === 'string' && this.__isLegalType(type)) {
         switch (type) {
           case 'b':
-            ret = raw === 'true' ? true : false;
+            ret = raw === 'true';
             break;
-          case 'n':
+          case 'n': {
             const temp = +raw;
-            if (isFinite(temp)) {
+            if (Number.isFinite(temp)) {
               ret = temp;
             }
             break;
+          }
           case 's':
             ret = raw;
             break;
@@ -303,7 +304,7 @@ export class Archive extends Knot<ArchiveOptions> implements ArchiveApi {
       doc,
       this.options.app,
       this.options.serialize,
-      this.options.deserialize
+      this.options.deserialize,
     );
     document.install(fields);
     this.__documents.set(doc, document);
@@ -323,7 +324,9 @@ export class Archive extends Knot<ArchiveOptions> implements ArchiveApi {
   }
 
   public save() {
-    this.__documents.forEach((doc) => doc.saveDirty());
+    this.__documents.forEach((doc) => {
+      doc.saveDirty();
+    });
   }
 
   // protected
@@ -334,7 +337,9 @@ export class Archive extends Knot<ArchiveOptions> implements ArchiveApi {
   }
 
   protected _detach(): Promise<boolean> {
-    this.__documents.forEach((doc) => doc.save());
+    this.__documents.forEach((doc) => {
+      doc.save();
+    });
     this.__documents.clear();
     clearInterval(this.__timer);
     return Promise.resolve(true);

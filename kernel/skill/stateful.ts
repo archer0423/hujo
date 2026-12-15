@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Node } from 'cc';
+import type { Node } from 'cc';
 
 import { QuickUnbindClick } from './click';
 import { QuickInvoke } from './invoker';
@@ -60,7 +60,7 @@ export interface StatefulOptions {
   /** 前置校验 */
   validate?: () => boolean;
   /** 前置校验失败回调 */
-  onValidationFail?: Function;
+  onValidationFail?: () => void;
 }
 
 /**
@@ -82,7 +82,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     onPostResponse,
     validate,
     onValidationFail,
-    style
+    style,
   } = options;
   let state: TypeState = initialState ?? 'inactive';
 
@@ -129,6 +129,8 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
         return true;
       case 'disabled':
         return false;
+      default:
+        return false;
     }
   }
 
@@ -159,7 +161,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     thisPtr: undefined,
     onResponse,
     validate,
-    onValidationFail
+    onValidationFail,
   });
 
   syncState(state);

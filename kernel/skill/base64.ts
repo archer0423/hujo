@@ -43,14 +43,14 @@ function stringToUtf8ByteArray(str: string): number[] {
       bytes.push(
         0xe0 | (charCode >> 12),
         0x80 | ((charCode >> 6) & 0x3f),
-        0x80 | (charCode & 0x3f)
+        0x80 | (charCode & 0x3f),
       );
     } else {
       bytes.push(
         0xf0 | (charCode >> 18),
         0x80 | ((charCode >> 12) & 0x3f),
         0x80 | ((charCode >> 6) & 0x3f),
-        0x80 | (charCode & 0x3f)
+        0x80 | (charCode & 0x3f),
       );
     }
   }
@@ -111,7 +111,7 @@ function utf8ByteArrayToString(bytes: number[]): string {
       }
       str += String.fromCharCode(
         0xd800 + ((code - 0x10000) >> 10),
-        0xdc00 + ((code - 0x10000) & 0x3ff)
+        0xdc00 + ((code - 0x10000) & 0x3ff),
       );
     } else {
       throw new Error('Base64 解码失败：非法 UTF-8 编码');

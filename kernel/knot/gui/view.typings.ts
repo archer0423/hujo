@@ -8,19 +8,19 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Button, Node } from 'cc';
+import type { Button, Node } from 'cc';
 
-import { JournalLogger } from '../../core/journal';
-import { ClickOptions } from '../../skill/click';
-import { HoldOptions } from '../../skill/hold';
-import { PressOptions } from '../../skill/press';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
+import type { JournalLogger } from '../../core/journal';
+import type { ClickOptions } from '../../skill/click';
+import type { HoldOptions } from '../../skill/hold';
+import type { PressOptions } from '../../skill/press';
+import type { CargoGuiURI, GuiLayer } from './gui.typings';
 
 /** 点击组 */
 export type OneClick = [
   btn: Button | Node,
   code: string,
-  options?: Partial<Pick<ClickOptions, 'onResponse' | 'validate' | 'onValidationFail'>>
+  options?: Partial<Pick<ClickOptions, 'onResponse' | 'validate' | 'onValidationFail'>>,
 ];
 
 /** 按下组 */
@@ -29,14 +29,14 @@ export type OnePress = [
   code: string,
   options?: Partial<
     Pick<PressOptions, 'duration' | 'zoom' | 'onResponse' | 'validate' | 'onValidationFail'>
-  >
+  >,
 ];
 
 /** 长按组 */
 export type OneHold = [
   btn: Button | Node,
   code: string,
-  options?: Partial<Pick<HoldOptions, 'activation' | 'increment'>>
+  options?: Partial<Pick<HoldOptions, 'activation' | 'increment'>>,
 ];
 
 /** 悬停组 */

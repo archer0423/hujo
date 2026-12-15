@@ -8,34 +8,32 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
+import type { Asset, AudioClip, ImageAsset, VideoClip } from 'cc';
 import {
   assetManager,
-  sp,
-  Asset,
-  AudioClip,
   BitmapFont,
   BufferAsset,
-  ImageAsset,
   JsonAsset,
   Rect,
   Size,
   SpriteAtlas,
   SpriteFrame,
-  Texture2D,
+  sp,
   TextAsset,
+  Texture2D,
   Vec2,
-  VideoClip
 } from 'cc';
 
 import { Knot } from '../../core/knot';
 import { Split } from '../../skill/list';
-import { CargoApi } from './cargo';
-import { CargoLoadItem, CargoLoadState, CargoRemoteURI } from './cargo.typings';
+import type { CargoApi } from './cargo';
+import type { CargoLoadItem, CargoRemoteURI } from './cargo.typings';
+import { CargoLoadState } from './cargo.typings';
 import { ParseFnt } from './parser/fnt-parser';
 import { ParsePlistAtlas } from './parser/plist-parser';
 import { ParseSpineAtlas } from './parser/spine-atlas-parser';
-import { CargoRegistryApi } from './registry.typings';
-import { CargoRemoteApi, CargoRemoteOptions } from './remote.typings';
+import type { CargoRegistryApi } from './registry.typings';
+import type { CargoRemoteApi, CargoRemoteOptions } from './remote.typings';
 import { ParseCargoURI } from './util';
 
 /** 远程加载器结点 */
@@ -88,13 +86,13 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
         if (item.state === CargoLoadState.Loading) {
           (item as unknown as { __aborted: boolean }).__aborted = true;
         }
-      }
+      },
     };
     Object.defineProperty(item, '__aborted', {
       value: false,
       enumerable: false,
       configurable: true,
-      writable: true
+      writable: true,
     });
 
     switch (type) {
@@ -140,7 +138,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
         return Promise.resolve();
     }
 
-    return item.promise!;
+    return item.promise;
   }
 
   public loadBatch(items: CargoRemoteURI[], parallels?: number): Promise<void> {
@@ -178,7 +176,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
       aborted: 0,
       loaded: 0,
       error: 0,
-      total: 0
+      total: 0,
     };
     for (const [, req] of this.__requests) {
       stats.total++;
@@ -203,14 +201,16 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
   // protected
 
   protected _attach(): Promise<boolean> {
-    // @ts-ignore
-    assetManager.downloader['_remoteServerAddress'] = this.options.url;
+    // @ts-expect-error
+    assetManager.downloader._remoteServerAddress = this.options.url;
 
     return Promise.resolve(true);
   }
 
   protected _detach(): Promise<boolean> {
-    this.__requests.forEach((r) => r.abort());
+    this.__requests.forEach((r) => {
+      r.abort();
+    });
     this.__requests.clear();
 
     return Promise.resolve(true);
@@ -248,7 +248,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
           this.logger.error(`远程资产加载失败 >>> ${path}}`, err);
           resolve([undefined, err!]);
         } else {
-          resolve([data!]);
+          resolve([data]);
         }
       });
     });
@@ -340,7 +340,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
 
   private __pullSpriteAtlas(path: string, ext: string) {
     return new Promise<[SpriteAtlas?, Error?]>((resolve) => {
-      Promise.all([this.__pullTexture(path, '.png'), this.__pullText(path, '.plist')]).then(
+      Promise.all([this.__pullTexture(path, ext), this.__pullText(path, '.plist')]).then(
         (items) => {
           const [tex, plist] = items;
           if (tex[0] && plist[0]) {
@@ -359,14 +359,14 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
           } else {
             resolve([undefined, tex[1] ?? plist[1]]);
           }
-        }
+        },
       );
     });
   }
 
   private __pullBMFont(path: string, ext: string) {
     return new Promise<[BitmapFont?, Error?]>((resolve) => {
-      Promise.all([this.__pullSpriteFrame(path, '.png'), this.__pullText(path, '.fnt')]).then(
+      Promise.all([this.__pullSpriteFrame(path, ext), this.__pullText(path, '.fnt')]).then(
         (items) => {
           const [frame, fnt] = items;
           if (frame[0] && fnt[0]) {
@@ -380,7 +380,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
           } else {
             resolve([undefined, frame[1] ?? fnt[1]]);
           }
-        }
+        },
       );
     });
   }
@@ -399,8 +399,8 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
               }
               Promise.all(
                 pages.map((p) =>
-                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), '.png')
-                )
+                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), ext),
+                ),
               ).then((images) => {
                 if (images.some((m) => m[0] === undefined || m[1] !== undefined)) {
                   return resolve([undefined, images.find((v) => v[1] !== undefined)![1]]);
@@ -416,7 +416,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
             } else {
               return resolve([undefined, atlas[1] ?? buffer[1]]);
             }
-          }
+          },
         );
       } else {
         Promise.all([this.__pullText(path, '.atlas'), this.__pullText(path, '.json')]).then(
@@ -430,8 +430,8 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
               }
               Promise.all(
                 pages.map((p) =>
-                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), '.png')
-                )
+                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), ext),
+                ),
               ).then((images) => {
                 if (images.some((m) => m[0] === undefined || m[1] !== undefined)) {
                   return resolve([undefined, images.find((v) => v[1] !== undefined)![1]]);
@@ -447,7 +447,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
             } else {
               return resolve([undefined, atlas[1] ?? json[1]]);
             }
-          }
+          },
         );
       }
     });

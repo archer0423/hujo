@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotOptions } from '../../core/knot';
-import { GuiApsectApi } from './aspect.typings';
+import type { KnotOptions } from '../../core/knot';
+import type { GuiApsectApi } from './aspect.typings';
 
 /** 视图顶层配置 */
 export interface GuiTopOptions extends KnotOptions {

@@ -265,7 +265,7 @@ const BREAK_TABLE: readonly number[] = [
   122918, 122922, 4, 123023, 123023, 4, 123184, 123190, 4, 123566, 123566, 4, 123628, 123631, 4,
   124140, 124143, 4, 124398, 124399, 4, 125136, 125142, 4, 125252, 125258, 4, 127462, 127487, 6,
   127995, 127999, 4, 917504, 917535, 3, 917536, 917631, 4, 917632, 917759, 3, 917760, 917999, 4,
-  918000, 921599, 3
+  918000, 921599, 3,
 ];
 
 /**
@@ -287,7 +287,7 @@ const EXT_PICT_TABLE: readonly number[] = [
   127514, 127514, 1, 127535, 127535, 1, 127538, 127546, 1, 127548, 127551, 1, 127561, 127994, 1,
   128000, 128317, 1, 128326, 128591, 1, 128640, 128767, 1, 128884, 128895, 1, 128981, 129023, 1,
   129036, 129039, 1, 129096, 129103, 1, 129114, 129119, 1, 129160, 129167, 1, 129198, 129279, 1,
-  129292, 129338, 1, 129340, 129349, 1, 129351, 129791, 1, 130048, 131069, 1
+  129292, 129338, 1, 129340, 129349, 1, 129351, 129791, 1, 130048, 131069, 1,
 ];
 
 /**
@@ -336,9 +336,13 @@ function lookupType(table: readonly number[], codePoint: number): number {
   let hi = table.length / 3 - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (codePoint < table[mid * 3]) hi = mid - 1;
-    else if (codePoint > table[mid * 3 + 1]) lo = mid + 1;
-    else return table[mid * 3 + 2];
+    if (codePoint < table[mid * 3]) {
+      hi = mid - 1;
+    } else if (codePoint > table[mid * 3 + 1]) {
+      lo = mid + 1;
+    } else {
+      return table[mid * 3 + 2];
+    }
   }
   return OTHER;
 }
@@ -355,8 +359,9 @@ function codePointAt(str: string, index: number): number {
   const char = str.charCodeAt(index);
   if (char >= 0xd800 && char <= 0xdbff && index + 1 < str.length) {
     const next = str.charCodeAt(index + 1);
-    if (next >= 0xdc00 && next <= 0xdfff)
+    if (next >= 0xdc00 && next <= 0xdfff) {
       return (char - 0xd800) * 0x400 + (next - 0xdc00) + 0x10000;
+    }
   }
   return char;
 }
@@ -365,7 +370,9 @@ function codePointLength(str: string, index: number): number {
   const char = str.charCodeAt(index);
   if (char >= 0xd800 && char <= 0xdbff && index + 1 < str.length) {
     const next = str.charCodeAt(index + 1);
-    if (next >= 0xdc00 && next <= 0xdfff) return 2;
+    if (next >= 0xdc00 && next <= 0xdfff) {
+      return 2;
+    }
   }
   return 1;
 }
@@ -374,7 +381,9 @@ function prevCodePointStart(str: string, index: number): number {
   const prev = str.charCodeAt(index - 1);
   if (prev >= 0xdc00 && prev <= 0xdfff && index >= 2) {
     const before = str.charCodeAt(index - 2);
-    if (before >= 0xd800 && before <= 0xdbff) return index - 2;
+    if (before >= 0xd800 && before <= 0xdbff) {
+      return index - 2;
+    }
   }
   return index - 1;
 }
@@ -388,30 +397,50 @@ function isBoundary(
   riOdd: boolean,
   pictZwj: boolean,
   currCP: number,
-  currType: number
+  currType: number,
 ): boolean {
-  if (prevType === CR && currType === LF) return false; // GB3
-  if (isControlLike(prevType)) return true; // GB4
-  if (isControlLike(currType)) return true; // GB5
+  if (prevType === CR && currType === LF) {
+    return false;
+  } // GB3
+  if (isControlLike(prevType)) {
+    return true;
+  } // GB4
+  if (isControlLike(currType)) {
+    return true;
+  } // GB5
   if (
     prevType === HANGUL_L &&
     (currType === HANGUL_L ||
       currType === HANGUL_V ||
       currType === HANGUL_LV ||
       currType === HANGUL_LVT)
-  )
-    return false; // GB6
+  ) {
+    return false;
+  } // GB6
   if (
     (prevType === HANGUL_LV || prevType === HANGUL_V) &&
     (currType === HANGUL_V || currType === HANGUL_T)
-  )
-    return false; // GB7
-  if ((prevType === HANGUL_LVT || prevType === HANGUL_T) && currType === HANGUL_T) return false; // GB8
-  if (currType === EXTEND || currType === ZWJ) return false; // GB9
-  if (currType === SPACINGMARK) return false; // GB9a
-  if (prevType === PREPEND) return false; // GB9b
-  if (pictZwj && isExtendedPictographic(currCP)) return false; // GB11
-  if (prevType === REGIONAL_INDICATOR && currType === REGIONAL_INDICATOR && riOdd) return false; // GB12/13
+  ) {
+    return false;
+  } // GB7
+  if ((prevType === HANGUL_LVT || prevType === HANGUL_T) && currType === HANGUL_T) {
+    return false;
+  } // GB8
+  if (currType === EXTEND || currType === ZWJ) {
+    return false;
+  } // GB9
+  if (currType === SPACINGMARK) {
+    return false;
+  } // GB9a
+  if (prevType === PREPEND) {
+    return false;
+  } // GB9b
+  if (pictZwj && isExtendedPictographic(currCP)) {
+    return false;
+  } // GB11
+  if (prevType === REGIONAL_INDICATOR && currType === REGIONAL_INDICATOR && riOdd) {
+    return false;
+  } // GB12/13
   return true; // GB999
 }
 
@@ -428,7 +457,7 @@ function initialState(cp: number, type: number): BreakState {
   return {
     riOdd: type === REGIONAL_INDICATOR,
     pictChain: isExtendedPictographic(cp),
-    pictZwj: false
+    pictZwj: false,
   };
 }
 
@@ -436,7 +465,7 @@ function advanceState(
   state: BreakState,
   prevType: number,
   currCP: number,
-  currType: number
+  currType: number,
 ): BreakState {
   const riOdd =
     currType === REGIONAL_INDICATOR && (prevType !== REGIONAL_INDICATOR || !state.riOdd);
@@ -446,7 +475,9 @@ function advanceState(
 
 /** 通过正向重放统一状态机计算 GB11 状态（用于回溯镜像判定） */
 function computeGB11StateAtBoundary(str: string, from: number, toExclusive: number): GB11State {
-  if (from >= toExclusive) return { pictChain: false, pictZwj: false };
+  if (from >= toExclusive) {
+    return { pictChain: false, pictZwj: false };
+  }
   let i = from;
   const cp0 = codePointAt(str, i);
   const t0 = getGraphemeType(cp0);
@@ -469,12 +500,18 @@ function computeGB11StateAtBoundary(str: string, from: number, toExclusive: numb
 }
 
 function normalizeIndexToCodePointStart(str: string, index: number): number {
-  if (index <= 0) return 0;
-  if (index >= str.length) return str.length;
+  if (index <= 0) {
+    return 0;
+  }
+  if (index >= str.length) {
+    return str.length;
+  }
   const prev = str.charCodeAt(index - 1);
   if (prev >= 0xd800 && prev <= 0xdbff) {
     const curr = str.charCodeAt(index);
-    if (curr >= 0xdc00 && curr <= 0xdfff) return index - 1;
+    if (curr >= 0xdc00 && curr <= 0xdfff) {
+      return index - 1;
+    }
   }
   return index;
 }
@@ -488,27 +525,42 @@ function findClusterStart(str: string, start: number): number {
     const currType = getGraphemeType(currCP);
 
     let isStart: boolean;
-    if (prevType === CR && currType === LF) isStart = false; // GB3
-    else if (isControlLike(prevType)) isStart = true; // GB4
-    else if (isControlLike(currType)) isStart = true; // GB5
+    if (prevType === CR && currType === LF) {
+      isStart = false;
+    } // GB3
+    else if (isControlLike(prevType)) {
+      isStart = true;
+    } // GB4
+    else if (isControlLike(currType)) {
+      isStart = true;
+    } // GB5
     else if (
       prevType === HANGUL_L &&
       (currType === HANGUL_L ||
         currType === HANGUL_V ||
         currType === HANGUL_LV ||
         currType === HANGUL_LVT)
-    )
-      isStart = false; // GB6
+    ) {
+      isStart = false;
+    } // GB6
     else if (
       (prevType === HANGUL_LV || prevType === HANGUL_V) &&
       (currType === HANGUL_V || currType === HANGUL_T)
-    )
-      isStart = false; // GB7
-    else if ((prevType === HANGUL_LVT || prevType === HANGUL_T) && currType === HANGUL_T)
-      isStart = false; // GB8
-    else if (currType === EXTEND || currType === ZWJ) isStart = false; // GB9
-    else if (currType === SPACINGMARK) isStart = false; // GB9a
-    else if (prevType === PREPEND) isStart = false; // GB9b
+    ) {
+      isStart = false;
+    } // GB7
+    else if ((prevType === HANGUL_LVT || prevType === HANGUL_T) && currType === HANGUL_T) {
+      isStart = false;
+    } // GB8
+    else if (currType === EXTEND || currType === ZWJ) {
+      isStart = false;
+    } // GB9
+    else if (currType === SPACINGMARK) {
+      isStart = false;
+    } // GB9a
+    else if (prevType === PREPEND) {
+      isStart = false;
+    } // GB9b
     else if (currType === REGIONAL_INDICATOR && prevType === REGIONAL_INDICATOR) {
       // GB12/13：向左统计连续 RI（含 prev）个数，奇数表示 prev 未配对
       let count = 1;
@@ -529,7 +581,9 @@ function findClusterStart(str: string, start: number): number {
         const aPrevType = getGraphemeType(aPrevCP);
         const aCurrCP = codePointAt(str, anchor);
         const aCurrType = getGraphemeType(aCurrCP);
-        if (isControlLike(aPrevType) || isControlLike(aCurrType)) break;
+        if (isControlLike(aPrevType) || isControlLike(aCurrType)) {
+          break;
+        }
         // 简化：遇到明显非链延续且非 RI/Hangul 复杂组合时可停；为安全起见继续回退一段
         if (
           aCurrType !== EXTEND &&
@@ -537,8 +591,9 @@ function findClusterStart(str: string, start: number): number {
           aCurrType !== SPACINGMARK &&
           !isExtendedPictographic(aCurrCP) &&
           aPrevType !== PREPEND
-        )
+        ) {
           break;
+        }
         anchor = aPrev;
       }
       const st = computeGB11StateAtBoundary(str, anchor, start);
@@ -547,7 +602,9 @@ function findClusterStart(str: string, start: number): number {
       isStart = true; // GB999
     }
 
-    if (isStart) return start;
+    if (isStart) {
+      return start;
+    }
     start = prevStart;
   }
   return start;
@@ -559,7 +616,9 @@ function findClusterStart(str: string, start: number): number {
  * @returns 字素数量
  */
 function GetLength(str: string): number {
-  if (!str) return 0;
+  if (!str) {
+    return 0;
+  }
   let count = 0;
   let index = 0;
   while (index < str.length) {
@@ -583,10 +642,16 @@ function GetLength(str: string): number {
  * @returns 下一个字素边界（UTF-16 索引）
  */
 function NextBreak(str: string, index: number = 0): number {
-  if (!str) return 0;
-  if (!Number.isFinite(index) || index < 0) return 0;
+  if (!str) {
+    return 0;
+  }
+  if (!Number.isFinite(index) || index < 0) {
+    return 0;
+  }
   index = Math.floor(index);
-  if (index >= str.length) return str.length;
+  if (index >= str.length) {
+    return str.length;
+  }
 
   let start = normalizeIndexToCodePointStart(str, index);
   start = findClusterStart(str, start);
@@ -600,7 +665,9 @@ function NextBreak(str: string, index: number = 0): number {
   while (i < str.length) {
     const currCP = codePointAt(str, i);
     const currType = getGraphemeType(currCP);
-    if (isBoundary(prevType, state.riOdd, state.pictZwj, currCP, currType)) return i;
+    if (isBoundary(prevType, state.riOdd, state.pictZwj, currCP, currType)) {
+      return i;
+    }
     state = advanceState(state, prevType, currCP, currType);
     prevType = currType;
     i += codePointLength(str, i);
@@ -625,11 +692,19 @@ function Split(str: string): string[] {
 }
 
 function normalizeGraphemeIndex(index: number, len: number): number {
-  if (!Number.isFinite(index)) index = 0;
+  if (!Number.isFinite(index)) {
+    index = 0;
+  }
   index = Math.trunc(index);
-  if (index < 0) index = len + index;
-  if (index < 0) index = 0;
-  if (index > len) index = len;
+  if (index < 0) {
+    index = len + index;
+  }
+  if (index < 0) {
+    index = 0;
+  }
+  if (index > len) {
+    index = len;
+  }
   return index;
 }
 
@@ -647,12 +722,16 @@ function normalizeGraphemeIndex(index: number, len: number): number {
  * @returns 截取的字符串
  */
 function Slice(str: string, start: number = 0, end?: number): string {
-  if (!str) return str ?? '';
+  if (!str) {
+    return str ?? '';
+  }
   const graphemes = Split(str);
   const len = graphemes.length;
   const s = normalizeGraphemeIndex(start, len);
   const e = end === undefined ? len : normalizeGraphemeIndex(end, len);
-  if (e <= s) return '';
+  if (e <= s) {
+    return '';
+  }
   return graphemes.slice(s, e).join('');
 }
 
@@ -665,7 +744,9 @@ function Iterate(str: string): IterableIterator<string> {
   let index = 0;
   return {
     next(): IteratorResult<string> {
-      if (index >= (str?.length ?? 0)) return { value: undefined, done: true };
+      if (index >= (str?.length ?? 0)) {
+        return { value: undefined, done: true };
+      }
       const breakIndex = NextBreak(str, index);
       const value = str.slice(index, breakIndex);
       index = breakIndex;
@@ -673,7 +754,7 @@ function Iterate(str: string): IterableIterator<string> {
     },
     [Symbol.iterator]() {
       return this;
-    }
+    },
   };
 }
 
@@ -684,7 +765,9 @@ function Iterate(str: string): IterableIterator<string> {
  */
 function Each(str: string, callback: (grapheme: string, index: number) => void): void {
   let i = 0;
-  for (const grapheme of Iterate(str)) callback(grapheme, i++);
+  for (const grapheme of Iterate(str)) {
+    callback(grapheme, i++);
+  }
 }
 
 /**
@@ -694,8 +777,12 @@ function Each(str: string, callback: (grapheme: string, index: number) => void):
  * @returns 指定位置的字素，如果不存在则返回 undefined
  */
 function Pick(str: string, index: number): string | undefined {
-  if (!str) return undefined;
-  if (!Number.isFinite(index)) return undefined;
+  if (!str) {
+    return undefined;
+  }
+  if (!Number.isFinite(index)) {
+    return undefined;
+  }
   index = Math.trunc(index);
   if (index < 0) {
     const arr = Split(str);
@@ -704,7 +791,9 @@ function Pick(str: string, index: number): string | undefined {
   }
   let count = 0;
   for (const grapheme of Iterate(str)) {
-    if (count === index) return grapheme;
+    if (count === index) {
+      return grapheme;
+    }
     count++;
   }
   return undefined;
@@ -718,11 +807,17 @@ function Pick(str: string, index: number): string | undefined {
  * @returns 截断后的字符串
  */
 function Truncate(str: string, length: number, ellipsis: string = '...'): string {
-  if (!str) return str ?? '';
-  if (!Number.isFinite(length)) length = 0;
+  if (!str) {
+    return str ?? '';
+  }
+  if (!Number.isFinite(length)) {
+    length = 0;
+  }
   length = Math.max(0, Math.trunc(length));
   const graphemes = Split(str);
-  if (graphemes.length <= length) return str;
+  if (graphemes.length <= length) {
+    return str;
+  }
   return graphemes.slice(0, length).join('') + ellipsis;
 }
 
@@ -734,7 +829,7 @@ const Grapheme = {
   Iterate,
   Each,
   Pick,
-  Truncate
+  Truncate,
 };
 
 export { Grapheme };

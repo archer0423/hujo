@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { I18nDictionary } from './i18n';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { I18nDictionary } from './i18n';
 
 /** 多语言插件配置 */
 export interface I18nOptions extends KnotOptions {

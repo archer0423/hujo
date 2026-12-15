@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
 
 /** 对象池配置 */
 export interface PoolItemOptions<T> {

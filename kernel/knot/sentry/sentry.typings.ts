@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
 
 /** 哨兵监听器 */
 export type SentryListener = (...args: unknown[]) => void;
@@ -20,7 +20,7 @@ export enum SentryErrorType {
   /** Promise 拒绝 */
   Promise = 'promise',
   /** 原生错误 */
-  Native = 'native'
+  Native = 'native',
 }
 
 /** 哨兵统计 */

@@ -8,9 +8,10 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 import { GuiLayerApsect } from './aspect';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiTrumpetApi, GuiTrumpetOptions } from './trumpet.typings';
-import { GuiViewApi } from './view.typings';
+import type { CargoGuiURI } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiTrumpetApi, GuiTrumpetOptions } from './trumpet.typings';
+import type { GuiViewApi } from './view.typings';
 
 /** 全服通告层结点 */
 export class GuiTrumpet extends GuiLayerApsect<GuiTrumpetOptions> implements GuiTrumpetApi {
@@ -24,11 +25,11 @@ export class GuiTrumpet extends GuiLayerApsect<GuiTrumpetOptions> implements Gui
     return GuiLayer.Trumpet;
   }
 
-  public override async preOpen(uri: CargoGuiURI): Promise<boolean> {
+  public override async preOpen(_uri: CargoGuiURI): Promise<boolean> {
     return Promise.resolve(true);
   }
 
-  public override async preClose(view: GuiViewApi): Promise<boolean> {
+  public override async preClose(_view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
   }
 

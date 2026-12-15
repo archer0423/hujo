@@ -8,19 +8,19 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { director, game, Director } from 'cc';
+import { Director, director, game } from 'cc';
 
 import { journal } from '../../core/journal';
 import { Knot } from '../../core/knot';
 import { RunSync } from '../../skill/might';
-import {
+import type {
   AlarmApi,
   ClockApi,
   ClockStats,
   TimerApi,
   TimerListener,
   TimerListenerOptions,
-  TimerOptions
+  TimerOptions,
 } from './timer.typings';
 
 /** 闹钟 */
@@ -87,7 +87,7 @@ export class Alarm implements AlarmApi {
   public addCountListener(
     process: (count: number, total: number) => void,
     ambient: unknown,
-    once: boolean
+    once: boolean,
   ) {
     (this.__countListeners ??= new Map()).set(process, [ambient, once]); // 同一处方重复注册时覆盖
   }
@@ -95,7 +95,7 @@ export class Alarm implements AlarmApi {
   public addFrequencyListener(
     process: (frequency: number) => void,
     ambient: unknown,
-    once: boolean
+    once: boolean,
   ) {
     (this.__frequencyListeners ??= new Map()).set(process, [ambient, once]); // 同一处方重复注册时覆盖
   }
@@ -105,11 +105,17 @@ export class Alarm implements AlarmApi {
   }
 
   public step(dt: number) {
-    if (this.__done) return;
-    if (!Number.isFinite(dt) || dt < 0) return; // 拒绝非法时间片，防止 NaN 污染累积量与时间倒流
+    if (this.__done) {
+      return;
+    }
+    if (!Number.isFinite(dt) || dt < 0) {
+      return;
+    } // 拒绝非法时间片，防止 NaN 污染累积量与时间倒流
 
     this.__accumulated += dt;
-    if (this.__accumulated < this.__delay) return;
+    if (this.__accumulated < this.__delay) {
+      return;
+    }
 
     // 仅把 delay 之后的超量时间记入计次，避免 crossing 帧把延迟时长也计入
     if (!this.__started) {
@@ -119,7 +125,9 @@ export class Alarm implements AlarmApi {
       this.__rest += dt;
     }
     this.__runFrameListener(dt);
-    if (dt === 0) return; // 时间片为零时计次无法推进，跳过以防死循环
+    if (dt === 0) {
+      return;
+    } // 时间片为零时计次无法推进，跳过以防死循环
 
     const step = this.__interval > 0 ? this.__interval : dt; // 步长非法（零、负数或 NaN）时取时间片，否则会死循环
     let budget = Alarm.MAX_STEPS; // 单帧计次预算
@@ -294,7 +302,9 @@ export class Clock implements ClockApi {
 
   public reset() {
     this.pause();
-    this.__alarms.forEach((alarm) => alarm.reset());
+    this.__alarms.forEach((alarm) => {
+      alarm.reset();
+    });
   }
 
   public stop() {
@@ -323,7 +333,7 @@ export class Clock implements ClockApi {
     interval: number,
     total: number,
     process: (count: number, total: number) => void,
-    ambient: unknown
+    ambient: unknown,
   ): number {
     const counter = this.__add(delay, interval, total);
     counter.addCountListener(process, ambient, false);
@@ -334,7 +344,7 @@ export class Clock implements ClockApi {
     delay: number,
     interval: number,
     process: (count: number, total: number) => void,
-    ambient: unknown
+    ambient: unknown,
   ): number {
     const counter = this.__add(delay, interval, 0);
     counter.addCountListener(process, ambient, false);
@@ -350,7 +360,7 @@ export class Clock implements ClockApi {
   public everyFrequency(
     interval: number,
     process: (frequency: number) => void,
-    ambient: unknown
+    ambient: unknown,
   ): number {
     const counter = this.__add(0, interval, 0);
     counter.addFrequencyListener(process, ambient, false);
@@ -364,12 +374,16 @@ export class Clock implements ClockApi {
   }
 
   public tick(dt: number) {
-    if (this.__speed <= 0 || !this.__running) return;
+    if (this.__speed <= 0 || !this.__running) {
+      return;
+    }
 
     const step = this.__speed * dt;
     const alarms = [...this.__alarms.values()]; // 快照：监听器内新建的闹钟下一帧再步进
     for (const alarm of alarms) {
-      if (!this.__alarms.has(alarm.cid)) continue; // 监听器内已移除的闹钟不再步进
+      if (!this.__alarms.has(alarm.cid)) {
+        continue;
+      } // 监听器内已移除的闹钟不再步进
       alarm.step(step);
       if (alarm.done) {
         this.__alarms.delete(alarm.cid);
@@ -466,7 +480,9 @@ export class Timer extends Knot<TimerOptions> implements TimerApi {
   }
 
   public clear() {
-    this.__clocks.forEach((clock) => clock.stop());
+    this.__clocks.forEach((clock) => {
+      clock.stop();
+    });
     this.__clocks.clear();
     // 所有闹钟已清理，重置编号计数器以避免长期运行的 Cid 无界增长
     if (this.__clocks.size === 0) {

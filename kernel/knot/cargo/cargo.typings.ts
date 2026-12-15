@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Asset } from 'cc';
+import type { Asset } from 'cc';
 
 /** 资产构造 */
 export type CargoCtor = new (...args: any[]) => Asset;
@@ -24,7 +24,7 @@ export enum CargoLoadState {
   /** 加载错误 */
   Error,
   /** 加载中断 */
-  Aborted
+  Aborted,
 }
 
 /** 资产加载项目 */

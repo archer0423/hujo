@@ -286,7 +286,9 @@ function createHasher(): Hasher {
       buffer32[14] = dataBitsLen;
     } else {
       const matches = dataBitsLen.toString(16).match(/(.*?)(.{0,8})$/);
-      if (matches === null) return raw ? EMPTY_STATE : '';
+      if (matches === null) {
+        return raw ? EMPTY_STATE : '';
+      }
 
       const lo = parseInt(matches[2], 16);
       const hi = parseInt(matches[1], 16) || 0;

@@ -9,7 +9,6 @@
  *******************************************/
 
 import {
-  sp,
   AnimationClip,
   AudioClip,
   BitmapFont,
@@ -20,14 +19,15 @@ import {
   Prefab,
   SpriteAtlas,
   SpriteFrame,
-  Texture2D,
+  sp,
   TextAsset,
+  Texture2D,
   TiledMapAsset,
   TTFFont,
-  VideoClip
+  VideoClip,
 } from 'cc';
 
-import { CargoCtor, CargoType, CargoURI } from './cargo.typings';
+import type { CargoCtor, CargoType, CargoURI } from './cargo.typings';
 
 /** 资产类型 */
 const CARGO_TYPES: CargoType[] = [
@@ -46,27 +46,27 @@ const CARGO_TYPES: CargoType[] = [
   'particle',
   'tiledmap',
   'animation',
-  'prefab'
+  'prefab',
 ] as const;
 
 /** 资产类型与资源类型映射 */
 const CARGO_MAPPINGS: Record<string, CargoCtor> = {
-  ['image']: ImageAsset,
-  ['texture']: Texture2D,
-  ['sprite-frame']: SpriteFrame,
-  ['sprite-atlas']: SpriteAtlas,
-  ['ttfont']: TTFFont,
-  ['bmfont']: BitmapFont,
-  ['buffer']: BufferAsset,
-  ['text']: TextAsset,
-  ['json']: JsonAsset,
-  ['skeleton']: sp.SkeletonData,
-  ['audio']: AudioClip,
-  ['video']: VideoClip,
-  ['particle']: ParticleAsset,
-  ['tiledmap']: TiledMapAsset,
-  ['animation']: AnimationClip,
-  ['prefab']: Prefab
+  'sprite-frame': SpriteFrame,
+  'sprite-atlas': SpriteAtlas,
+  image: ImageAsset,
+  texture: Texture2D,
+  ttfont: TTFFont,
+  bmfont: BitmapFont,
+  buffer: BufferAsset,
+  text: TextAsset,
+  json: JsonAsset,
+  skeleton: sp.SkeletonData,
+  audio: AudioClip,
+  video: VideoClip,
+  particle: ParticleAsset,
+  tiledmap: TiledMapAsset,
+  animation: AnimationClip,
+  prefab: Prefab,
 };
 
 /**

@@ -11,24 +11,25 @@
 import { LRU } from '../../cord/lru';
 import { Knot } from '../../core/knot';
 import { SetProperty } from '../../skill/dict';
-import { Cargo } from '../cargo/cargo';
-import { CargoRegistryApi } from '../cargo/registry.typings';
+import type { Cargo } from '../cargo/cargo';
+import type { CargoRegistryApi } from '../cargo/registry.typings';
 import { IsTargetedCargoURI } from '../cargo/util';
-import { GuiAlertApi } from './alert.typings';
-import { GuiDialogApi } from './dialog.typings';
-import { CargoGuiItem, CargoGuiURI, GuiApi, GuiLayer, GuiOptions } from './gui.typings';
-import { GuiLeadApi } from './lead.typings';
-import { GuiLoadApi } from './load.typings';
-import { GuiMaskApi } from './mask.typings';
-import { GuiMenuApi } from './menu.typings';
-import { GuiPopupApi } from './popup.typings';
-import { GuiScreenApi } from './screen.typings';
-import { GuiToastApi } from './toast.typings';
-import { GuiTopApi } from './top.typings';
-import { GuiTransitionApi } from './transition.typings';
-import { GuiTrumpetApi } from './trumpet.typings';
-import { GuiViewApi } from './view.typings';
-import { GuiWorldApi } from './world.typings';
+import type { GuiAlertApi } from './alert.typings';
+import type { GuiDialogApi } from './dialog.typings';
+import type { CargoGuiItem, CargoGuiURI, GuiApi, GuiOptions } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiLeadApi } from './lead.typings';
+import type { GuiLoadApi } from './load.typings';
+import type { GuiMaskApi } from './mask.typings';
+import type { GuiMenuApi } from './menu.typings';
+import type { GuiPopupApi } from './popup.typings';
+import type { GuiScreenApi } from './screen.typings';
+import type { GuiToastApi } from './toast.typings';
+import type { GuiTopApi } from './top.typings';
+import type { GuiTransitionApi } from './transition.typings';
+import type { GuiTrumpetApi } from './trumpet.typings';
+import type { GuiViewApi } from './view.typings';
+import type { GuiWorldApi } from './world.typings';
 
 /** Gui 系统结点 */
 export class Gui extends Knot<GuiOptions> implements GuiApi {
@@ -77,7 +78,7 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
       'load',
       'transition',
       'alert',
-      'top'
+      'top',
     ];
   }
 
@@ -133,7 +134,7 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
     }
 
     const { lru, layer } = this.__registry.get(view.uri)!;
-    const layerInst = this.__getLayerOf(layer!)!;
+    const layerInst = this.__getLayerOf(layer);
     const ok = await layerInst.preClose(view);
     if (!ok) {
       return Promise.resolve(false);
@@ -211,7 +212,7 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
   protected _attach(): Promise<boolean> {
     const { lru } = this.options;
     this.options.lru = Math.max(1, Number.isFinite(lru) ? lru! | 0 : 3);
-    this.__lru = new LRU(this.options.lru!);
+    this.__lru = new LRU(this.options.lru);
     this.__lru.onRemoved = (view) => this.cargo.deinstantiate(view.root);
 
     return Promise.resolve(true);
@@ -263,10 +264,8 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
         return this.transition;
       case GuiLayer.Alert:
         return this.alert;
-      case GuiLayer.Top:
-        return this.top;
       default:
-        break;
+        return this.top;
     }
   }
 
@@ -316,7 +315,7 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
     }
 
     // 视图层级打开的前置校验
-    const layerInst = this.__getLayerOf(layer!)!;
+    const layerInst = this.__getLayerOf(layer);
     const ok = await layerInst.preOpen(uri);
     if (!ok) {
       this.logger.warn(`不允许打开该视图 >>> ${uri}|layer(${GuiLayer[layer]})`);

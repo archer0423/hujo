@@ -11,10 +11,11 @@ import { tween, UIOpacity, Vec3, Widget } from 'cc';
 
 import { AttachComp } from '../../skill/nood';
 import { GuiLayerApsect } from './aspect';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiScreenApi, GuiScreenOptions } from './screen.typings';
-import { GuiView } from './view';
-import { GuiViewApi } from './view.typings';
+import type { CargoGuiURI } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiScreenApi, GuiScreenOptions } from './screen.typings';
+import type { GuiView } from './view';
+import type { GuiViewApi } from './view.typings';
 
 /** 全屏窗口层结点 */
 export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiScreenApi {
@@ -39,7 +40,7 @@ export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiSc
     return Promise.resolve(true);
   }
 
-  public override async preClose(view: GuiViewApi): Promise<boolean> {
+  public override async preClose(_view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
   }
 
@@ -52,7 +53,7 @@ export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiSc
       tween({})
         .parallel(
           tween(root).to(0.25, { scale: new Vec3(1.0, 1.0, 1) }, { easing: 'backOut' }),
-          tween(opa).to(0.25, { opacity: 255 }, { easing: 'smooth' })
+          tween(opa).to(0.25, { opacity: 255 }, { easing: 'smooth' }),
         )
         .call(() => resolve())
         .start();
@@ -68,7 +69,7 @@ export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiSc
       tween({})
         .parallel(
           tween(root).to(0.25, { scale: new Vec3(0.8, 0.8, 1) }, { easing: 'backIn' }),
-          tween(opa).to(0.25, { opacity: 0 }, { easing: 'smooth' })
+          tween(opa).to(0.25, { opacity: 0 }, { easing: 'smooth' }),
         )
         .call(() => resolve())
         .start();
@@ -86,7 +87,7 @@ export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiSc
     wid.updateAlignment();
   }
 
-  protected override async _onDidOpenBegan(view: GuiViewApi): Promise<void> {
+  protected override async _onDidOpenBegan(_view: GuiViewApi): Promise<void> {
     await this.gui.closeLayer(GuiLayer.Dialog);
     await this.gui.closeLayer(GuiLayer.Popup);
   }

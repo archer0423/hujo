@@ -8,9 +8,9 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiViewApi } from './view.typings';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { CargoGuiURI, GuiLayer } from './gui.typings';
+import type { GuiViewApi } from './view.typings';
 
 /** 视图层切片接口 */
 export interface GuiApsectApi<Options extends KnotOptions> extends KnotApi<Options> {

@@ -11,7 +11,7 @@
 import { journal } from '../../core/journal';
 import { Knot } from '../../core/knot';
 import { RunSync } from '../../skill/might';
-import { PoolApi, PoolItemApi, PoolItemOptions, PoolOptions, PoolStats } from './pool.typings';
+import type { PoolApi, PoolItemApi, PoolItemOptions, PoolOptions, PoolStats } from './pool.typings';
 
 // implements
 
@@ -50,7 +50,7 @@ class PoolItem<T> implements PoolItemApi<T> {
     if (!isCount(options.safeIdle!)) {
       throw new Error('Pool safe idle must be a non-negative integer');
     }
-    if (options.preload != null && !isCount(options.preload)) {
+    if (options.preload !== null && !isCount(options.preload!)) {
       throw new Error('Pool preload must be a non-negative integer');
     }
 
@@ -98,7 +98,7 @@ class PoolItem<T> implements PoolItemApi<T> {
       active: this.__active,
       created: this.__created,
       recycled: this.__recycled,
-      destroyed: this.__destroyed
+      destroyed: this.__destroyed,
     };
   }
 
@@ -414,7 +414,7 @@ export class Pool extends Knot<PoolOptions> implements PoolApi {
       ...options,
       capacity: this.__resolve(trait, 'Capacity', options.capacity!, this.options.defaultCapacity),
       safeIdle: this.__resolve(trait, 'SafeIdle', options.safeIdle!, this.options.defaultSafeIdle),
-      preload: this.__resolve(trait, 'Preload', options.preload!, 0)
+      preload: this.__resolve(trait, 'Preload', options.preload!, 0),
     });
     this.__pools.set(trait, pool);
 

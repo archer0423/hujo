@@ -7,12 +7,14 @@
  * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
  * Copyright (c) 2026 archer0423
  *******************************************/
-import { EventTouch, Node, Widget } from 'cc';
+import type { EventTouch } from 'cc';
+import { Node, Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiTopApi, GuiTopOptions } from './top.typings';
-import { GuiViewApi } from './view.typings';
+import type { CargoGuiURI } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiTopApi, GuiTopOptions } from './top.typings';
+import type { GuiViewApi } from './view.typings';
 
 /** 视图顶层结点 */
 export class GuiTop extends GuiLayerApsect<GuiTopOptions> implements GuiTopApi {
@@ -65,12 +67,12 @@ export class GuiTop extends GuiLayerApsect<GuiTopOptions> implements GuiTopApi {
     return GuiLayer.Top;
   }
 
-  public override async preOpen(uri: CargoGuiURI): Promise<boolean> {
+  public override async preOpen(_uri: CargoGuiURI): Promise<boolean> {
     // Top 不允许添加任意视图
     return Promise.resolve(false);
   }
 
-  public override async preClose(view: GuiViewApi): Promise<boolean> {
+  public override async preClose(_view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
   }
 

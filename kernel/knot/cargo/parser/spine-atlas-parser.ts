@@ -18,7 +18,7 @@ const REGION_KEYS = new Set(['rotate', 'xy', 'orig', 'offset', 'index']);
 function findNextKey(lines: string[], from: number): string | null {
   for (let j = from + 1; j < lines.length; j++) {
     const line = lines[j];
-    if (!line || !line.trim()) {
+    if (!line?.trim()) {
       continue;
     }
     // 缩进行 = 区域属性行，说明当前行是区域名
@@ -38,7 +38,7 @@ function findNextKey(lines: string[], from: number): string | null {
 /** 探测某行之后最近的一个非空行是否为缩进行（老格式页名的确认特征：后随区域属性行） */
 function nextIndented(lines: string[], from: number): boolean {
   for (let j = from + 1; j < lines.length; j++) {
-    if (!lines[j] || !lines[j].trim()) {
+    if (!lines[j]?.trim()) {
       continue;
     }
     return lines[j][0] === ' ' || lines[j][0] === '\t';
@@ -60,7 +60,7 @@ export function ParseSpineAtlas(content: string): string[] {
   // 收集全部无缩进行，并按其后属性块判定身份
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (!line || !line.trim()) {
+    if (!line?.trim()) {
       continue;
     }
     if (line[0] === ' ' || line[0] === '\t') {

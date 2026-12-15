@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Dict } from '../skill/dict';
-import { Knot, KnotCtor, KnotOptions } from './knot';
+import type { Dict } from '../skill/dict';
+import type { Knot, KnotCtor, KnotOptions } from './knot';
 
 /**
  * 依赖容器
@@ -34,7 +34,7 @@ class IoC {
     }
 
     const knot = new ctor();
-    knot.link(options!);
+    knot.link(options);
     this.__knots.set(trait, knot);
   }
 

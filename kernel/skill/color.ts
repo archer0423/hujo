@@ -58,40 +58,41 @@ const toHex = (red: number, green: number, blue: number, alpha: string) => {
   // 高位置 1 使 toString(16) 固定输出 7 位，slice(1) 去掉前导 1 后得到 6 位 RGB，
   // 避免 #000000 这类低值因前导零被吞而长度不足
   const combined = blue | (green << 8) | (red << 16) | (1 << 24);
-  return '#' + combined.toString(16).slice(1) + alpha;
+  return `#${combined.toString(16).slice(1)}${alpha}`;
 };
+
+const parseValue = (value: string, max: number) => {
+  value = value.trim();
+
+  if (value.endsWith('%')) {
+    const percent = Number.parseFloat(value);
+    // 'Infinity%' 等 CSS 非法数字 parseFloat 可解析，但会被上界钳制静默接受，须显式拦截
+    if (!Number.isFinite(percent)) {
+      throw new TypeError('Invalid or unsupported color format.');
+    }
+    return Math.min((percent * max) / 100, max);
+  }
+
+  const parsed = Number.parseFloat(value);
+  if (!Number.isFinite(parsed)) {
+    throw new TypeError('Invalid or unsupported color format.');
+  }
+  return Math.min(parsed, max);
+};
+
 const parseCssRgbString = (input: string) => {
   const parts = input
     .replace(/rgba?\(([^)]+)\)/, '$1')
     .split(/[,\s/]+/)
     .filter(Boolean);
   if (parts.length < 3) {
-    return;
+    return [];
   }
-
-  const parseValue = (value: string, max: number) => {
-    value = value.trim();
-
-    if (value.endsWith('%')) {
-      const percent = Number.parseFloat(value);
-      // 'Infinity%' 等 CSS 非法数字 parseFloat 可解析，但会被上界钳制静默接受，须显式拦截
-      if (!Number.isFinite(percent)) {
-        throw new TypeError('Invalid or unsupported color format.');
-      }
-      return Math.min((percent * max) / 100, max);
-    }
-
-    const parsed = Number.parseFloat(value);
-    if (!Number.isFinite(parsed)) {
-      throw new TypeError('Invalid or unsupported color format.');
-    }
-    return Math.min(parsed, max);
-  };
 
   const red = parseValue(parts[0], 255);
   const green = parseValue(parts[1], 255);
   const blue = parseValue(parts[2], 255);
-  let alpha;
+  let alpha: number = 1;
 
   if (parts.length === 4) {
     alpha = parseValue(parts[3], 1);
@@ -228,7 +229,7 @@ export function Rgb2Hex(
   red: number | string,
   green?: number,
   blue?: number,
-  alpha?: string | number
+  alpha?: string | number,
 ): string {
   // alphaIsPercent 表示 alpha 的数值尺度：百分比（0~100）还是小数（0~1）
   let alphaIsPercent = `${red}${alpha ?? ''}`.includes('%');
@@ -236,13 +237,13 @@ export function Rgb2Hex(
   if (typeof red === 'string' && !green) {
     // Single string parameter.
     const parsed = parseCssRgbString(red);
-    if (!parsed) {
+    if (parsed.length < 3) {
       throw new TypeError('Invalid or unsupported color format.');
     }
 
     // parseCssRgbString 内部已将百分比归一化为 0~1 的小数，故此处尺度为小数
     alphaIsPercent = false;
-    // @ts-ignore
+    // @ts-expect-error
     [red, green, blue, alpha] = parsed;
   } else if (alpha !== undefined) {
     alpha = Number.parseFloat(String(alpha));

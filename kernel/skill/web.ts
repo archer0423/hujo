@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Dict } from './dict';
+import type { Dict } from './dict';
 
 /**
  * 转换为查询字符串
@@ -62,7 +62,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
       (e) => {
         clearTimeout(timer);
         reject(e);
-      }
+      },
     );
   });
 }
@@ -106,7 +106,7 @@ function legacyCopy(text: string): boolean {
       textarea.parentNode.removeChild(textarea);
     }
     // 还原焦点：仅对仍挂载在文档中的元素有效
-    if (active && active.isConnected) {
+    if (active?.isConnected) {
       active.focus();
     }
   }
@@ -129,7 +129,7 @@ export async function CopyToClipboard(text: string): Promise<boolean> {
       await withTimeout(
         navigator.clipboard.writeText(text),
         CLIPBOARD_TIMEOUT_MS,
-        'Clipboard.writeText'
+        'Clipboard.writeText',
       );
       return true;
     } catch {
@@ -209,7 +209,9 @@ export function GetQueryStringAll(): Record<string, string[]> {
   ensureBrowser('GetQueryStringAll');
   const result: Record<string, string[]> = {};
   new URLSearchParams(window.location.search).forEach((value, key) => {
-    if (!result[key]) result[key] = [];
+    if (!result[key]) {
+      result[key] = [];
+    }
     result[key].push(value);
   });
   return result;

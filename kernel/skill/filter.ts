@@ -8,12 +8,13 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { builtinResMgr, instantiate, Material, Node, UIRenderer } from 'cc';
+import type { Material, Node, renderer } from 'cc';
+import { builtinResMgr, instantiate, UIRenderer } from 'cc';
 
 import { journal } from '../core/journal';
 
 /** 材质属性值（覆盖常用标量、向量、数组等 setProperty 可接受的类型） */
-export type MaterialPropertyValue = unknown;
+export type MaterialPropertyValue = renderer.MaterialProperty;
 
 /** 材质属性映射表（传给 ApplyFilter 的 properties 参数） */
 export type MaterialProperties = Record<string, MaterialPropertyValue | MaterialPropertyValue[]>;
@@ -30,7 +31,9 @@ const originalMaterials = new WeakMap<UIRenderer, Material | null>();
  * @returns 是否继续处理该节点
  */
 function ensureNode(node: Node, tag: string): boolean {
-  if (!node) return false;
+  if (!node) {
+    return false;
+  }
   if (
     typeof node.isValid !== 'boolean' ||
     typeof (node as unknown as { getComponentsInChildren?: unknown }).getComponentsInChildren !==
@@ -47,7 +50,9 @@ function ensureNode(node: Node, tag: string): boolean {
  * @returns 是否可用
  */
 function ensureMaterial(material: Material): boolean {
-  if (!material) return false;
+  if (!material) {
+    return false;
+  }
   if (typeof (material as unknown as { setProperty?: unknown }).setProperty !== 'function') {
     return false;
   }
@@ -65,7 +70,9 @@ function ensureMaterial(material: Material): boolean {
  * @tip 一次性遍历：接管后新增的子节点渲染器不受滤镜影响，CancelFilter 同样不会处理它们
  */
 export function ApplyFilter(node: Node, material: Material, properties?: MaterialProperties): void {
-  if (!ensureNode(node, 'ApplyFilter')) return;
+  if (!ensureNode(node, 'ApplyFilter')) {
+    return;
+  }
   // 运行时校验（JS 调用方可传任意值）：在源头抛明确错误，胜过在库内深处抛 setProperty is not a function
   if (!ensureMaterial(material)) {
     throw new TypeError('ApplyFilter: material 须为 cc.Material 实例；取消滤镜请使用 CancelFilter');
@@ -78,7 +85,7 @@ export function ApplyFilter(node: Node, material: Material, properties?: Materia
       target = instantiate(material);
       for (const p of Object.keys(properties)) {
         // Object.keys：仅遍历自有属性，避免 for...in 把原型链上的可枚举属性也写入材质
-        target.setProperty(p, properties[p] as never);
+        target.setProperty(p, properties[p]);
       }
     } catch (err) {
       journal.system.error('ApplyFilter: 材质克隆或属性写入失败', err);
@@ -107,7 +114,9 @@ export function ApplyFilter(node: Node, material: Material, properties?: Materia
  * @param node - 目标节点
  */
 export function CancelFilter(node: Node): void {
-  if (!ensureNode(node, 'CancelFilter')) return;
+  if (!ensureNode(node, 'CancelFilter')) {
+    return;
+  }
   const renders = node.getComponentsInChildren(UIRenderer);
   for (let i = 0, l = renders.length; i < l; i++) {
     const render = renders[i];

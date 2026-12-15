@@ -20,7 +20,7 @@ export type StringDict<V> = Dict<string, V>;
  * @param p 属性
  */
 export function IsOwnProperty(d: Dict, p: PropertyKey) {
-  return Object.prototype.hasOwnProperty.call(d, p);
+  return Object.hasOwn(d, p);
 }
 
 /** 获取字典的所有自有键（string） */
@@ -59,7 +59,9 @@ export function IsUnsafeProperty(prop: PropertyKey): boolean {
 
 /** 获取自有属性 */
 export function GetProperty<T>(d: Dict, p: PropertyKey) {
-  if (!IsOwnProperty(d, p)) throw `${String(p)} 不是自有属性`;
+  if (!IsOwnProperty(d, p)) {
+    throw `${String(p)} 不是自有属性`;
+  }
   return d[p] as T;
 }
 
@@ -81,7 +83,7 @@ export function SetProperty(d: Dict, p: PropertyKey, v: unknown) {
     value: v,
     writable: true,
     configurable: true,
-    enumerable: true
+    enumerable: true,
   });
 
   return true;
@@ -95,7 +97,7 @@ export function SetProperty(d: Dict, p: PropertyKey, v: unknown) {
  */
 export function UnsetProperty(d: Dict, p: PropertyKey) {
   const desc = Object.getOwnPropertyDescriptor(d, p);
-  if (!desc || !desc.configurable) {
+  if (!desc?.configurable) {
     return false;
   }
 
@@ -163,14 +165,14 @@ export function EachSymbols<D extends Dict>(d: D, visit: (k: keyof D, v: D[keyof
  */
 export function Mapping<V>(
   d: Dict,
-  mapping: (k: PropertyKey, v: unknown) => V
+  mapping: (k: PropertyKey, v: unknown) => V,
 ): Dict<PropertyKey, V> {
   return GetOwnProperties(d).reduce(
     (o, k) => {
       SetProperty(o, k, mapping(k, d[k]));
       return o;
     },
-    Object.create(null) as Dict<PropertyKey, V>
+    Object.create(null) as Dict<PropertyKey, V>,
   );
 }
 
@@ -180,13 +182,10 @@ export function Mapping<V>(
  * @returns 无原型的新字典
  */
 export function Merge(...input: Dict[]) {
-  return input.reduce(
-    (o, d) => {
-      EachProperties(d, (p) => SetProperty(o, p, d[p]));
-      return o;
-    },
-    Object.create(null) as Dict
-  );
+  return input.reduce((o, d) => {
+    EachProperties(d, (p) => SetProperty(o, p, d[p]));
+    return o;
+  }, Object.create(null) as Dict);
 }
 
 /**
@@ -198,13 +197,10 @@ export function MergeBy(
   match: (p: PropertyKey, src: unknown, dst: unknown) => boolean,
   ...input: Dict[]
 ) {
-  return input.reduce(
-    (o, d) => {
-      EachProperties(d, (p) => match(p, o[p], d[p]) && SetProperty(o, p, d[p]));
-      return o;
-    },
-    Object.create(null) as Dict
-  );
+  return input.reduce((o, d) => {
+    EachProperties(d, (p) => match(p, o[p], d[p]) && SetProperty(o, p, d[p]));
+    return o;
+  }, Object.create(null) as Dict);
 }
 
 /**
@@ -213,8 +209,12 @@ export function MergeBy(
  * @returns 目标字典
  */
 export function Override(...input: Dict[]) {
-  if (input.length === 0) return Object.create(null);
-  if (input.length === 1) return input[0];
+  if (input.length === 0) {
+    return Object.create(null);
+  }
+  if (input.length === 1) {
+    return input[0];
+  }
   const dst = input.shift()!;
   return input.reduce((o, d) => {
     EachProperties(d, (p) => SetProperty(o, p, d[p]));
@@ -231,8 +231,12 @@ export function OverrideBy(
   match: (p: PropertyKey, src: unknown, dst: unknown) => boolean,
   ...input: Dict[]
 ) {
-  if (input.length === 0) return Object.create(null);
-  if (input.length === 1) return input[0];
+  if (input.length === 0) {
+    return Object.create(null);
+  }
+  if (input.length === 1) {
+    return input[0];
+  }
   const dst = input.shift()!;
   return input.reduce((o, d) => {
     EachProperties(d, (p) => match(p, o[p], d[p]) && SetProperty(o, p, d[p]));
@@ -246,17 +250,14 @@ export function OverrideBy(
  */
 export function PickProperties<T extends Dict, K extends keyof T>(
   d: T,
-  input: readonly K[]
+  input: readonly K[],
 ): Pick<T, K> {
-  return input.reduce(
-    (o, p) => {
-      if (IsOwnProperty(d, p)) {
-        o[p] = d[p];
-      }
-      return o;
-    },
-    Object.create(null) as Dict
-  ) as Pick<T, K>;
+  return input.reduce((o, p) => {
+    if (IsOwnProperty(d, p)) {
+      o[p] = d[p];
+    }
+    return o;
+  }, Object.create(null) as Dict) as Pick<T, K>;
 }
 
 /**
@@ -267,28 +268,27 @@ export function PickProperties<T extends Dict, K extends keyof T>(
 export function OmitProperties<T extends Dict, K extends keyof T>(
   d: T,
   list: readonly K[],
-  override: boolean = false
+  override: boolean = false,
 ): Omit<T, K> {
   if (override) {
-    list.forEach((key) => UnsetProperty(d, key));
-    return d as unknown as Omit<T, K>;
+    list.forEach((key) => {
+      UnsetProperty(d, key);
+    });
+    return d;
   }
-  return GetOwnProperties(d).reduce(
-    (o, p) => {
-      if (list.indexOf(p as K) === -1) {
-        SetProperty(o, p, d[p]);
-      }
-      return o;
-    },
-    Object.create(null) as Dict
-  ) as Omit<T, K>;
+  return GetOwnProperties(d).reduce((o, p) => {
+    if (list.indexOf(p as K) === -1) {
+      SetProperty(o, p, d[p]);
+    }
+    return o;
+  }, Object.create(null) as Dict) as Omit<T, K>;
 }
 
 /** 有损拷贝（JSON 序列化往返；会丢弃 undefined、函数与 symbol 键，循环引用会抛错） */
 export function LossyClone(d: Dict) {
   try {
     return JSON.parse(JSON.stringify(d));
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -299,13 +299,10 @@ export function LossyClone(d: Dict) {
  * @return 无原型的新字典
  */
 export function ShallowClone(d: Dict) {
-  return GetOwnProperties(d).reduce(
-    (acc, key) => {
-      SetProperty(acc, key, d[key]);
-      return acc;
-    },
-    Object.create(null) as Dict
-  );
+  return GetOwnProperties(d).reduce((acc, key) => {
+    SetProperty(acc, key, d[key]);
+    return acc;
+  }, Object.create(null) as Dict);
 }
 
 /**
@@ -350,11 +347,8 @@ export function DeepClone(d: unknown): unknown {
  * @returns 无原型的新字典
  */
 export function GroupBy(arr: Dict[], key: string): Dict {
-  return arr.reduce(
-    (a, v) => {
-      (a[v[key]] ||= []).push(v);
-      return a;
-    },
-    Object.create(null) as Dict
-  );
+  return arr.reduce((a, v) => {
+    (a[v[key]] ||= []).push(v);
+    return a;
+  }, Object.create(null) as Dict);
 }

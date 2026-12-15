@@ -11,8 +11,8 @@
 import { UITransform } from 'cc';
 
 import { SetProperty } from '../../skill/dict';
-import { ListBoxOptions } from './list-box.typings';
-import { ListView } from './list-view';
+import type { ListBoxOptions } from './list-box.typings';
+import type { ListView } from './list-view';
 
 /**
  * 创建虚拟列表

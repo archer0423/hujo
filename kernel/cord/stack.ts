@@ -52,7 +52,7 @@ export class Stack<T> implements Iterable<T> {
    * 以数组形式返回所有元素（从栈顶到栈底的拷贝，修改返回值不会影响栈）
    */
   public toArray(): T[] {
-    return [...this.__items].reverse();
+    return [...this.__items].toReversed();
   }
 
   /**
@@ -72,7 +72,9 @@ export class Stack<T> implements Iterable<T> {
     // 从栈顶（数组末尾）向下查找
     for (let i = this.__items.length - 1; i >= 0; i--) {
       const v = this.__items[i];
-      if (predicate(v)) return v;
+      if (predicate(v)) {
+        return v;
+      }
     }
     return undefined;
   }
@@ -82,8 +84,10 @@ export class Stack<T> implements Iterable<T> {
    * 迭代开始时取快照，遍历期间修改栈不影响本次遍历
    */
   public each(visit: (item: T, index: number) => void): void {
-    const snapshot = [...this.__items].reverse();
-    snapshot.forEach((item, index) => visit(item, index));
+    const snapshot = [...this.__items].toReversed();
+    snapshot.forEach((item, index) => {
+      visit(item, index);
+    });
   }
 
   /**
@@ -95,7 +99,7 @@ export class Stack<T> implements Iterable<T> {
    */
   public *[Symbol.iterator](): IterableIterator<T> {
     // 快照：避免遍历期间的压入/弹出/清空影响本次迭代
-    const snapshot = [...this.__items].reverse();
+    const snapshot = [...this.__items].toReversed();
     for (let i = 0; i < snapshot.length; i++) {
       yield snapshot[i];
     }

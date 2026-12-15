@@ -8,13 +8,14 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Color, EventTouch, Graphics, Layers, Node, Widget } from 'cc';
+import type { EventTouch } from 'cc';
+import { Color, Graphics, Layers, Node, Widget } from 'cc';
 
 import { Knot } from '../../core/knot';
-import { LauncherApi } from '../launcher/launcher.typings';
-import { GuiApi } from './gui.typings';
-import { GuiMaskApi, GuiMaskOptions } from './mask.typings';
-import { GuiViewApi } from './view.typings';
+import type { LauncherApi } from '../launcher/launcher.typings';
+import type { GuiApi } from './gui.typings';
+import type { GuiMaskApi, GuiMaskOptions } from './mask.typings';
+import type { GuiViewApi } from './view.typings';
 
 /** 弹窗遮罩结点 */
 export class GuiMask extends Knot<GuiMaskOptions> implements GuiMaskApi {

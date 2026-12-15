@@ -24,7 +24,9 @@ export class Pairs<V extends number | boolean | string> {
     this.__pairs = Object.create(null);
     this.__size = 0;
     if (pair) {
-      Object.keys(pair).forEach((k) => this.set(k, pair[k]));
+      Object.keys(pair).forEach((k) => {
+        this.set(k, pair[k]);
+      });
     }
   }
 
@@ -34,7 +36,7 @@ export class Pairs<V extends number | boolean | string> {
    * @returns 是否存在键值对
    */
   public has(k: string): boolean {
-    return Object.prototype.hasOwnProperty.call(this.__pairs, k);
+    return Object.hasOwn(this.__pairs, k);
   }
 
   /**
@@ -43,7 +45,7 @@ export class Pairs<V extends number | boolean | string> {
    * @returns 键值对的值
    */
   public get(k: string): V | undefined {
-    return this.__pairs[k] as V | undefined;
+    return this.__pairs[k];
   }
 
   /**
@@ -94,7 +96,7 @@ export class Pairs<V extends number | boolean | string> {
    * @returns 操作成功与否
    */
   public delete(k: string): boolean {
-    if (Object.prototype.hasOwnProperty.call(this.__pairs, k)) {
+    if (Object.hasOwn(this.__pairs, k)) {
       delete this.__pairs[k];
       this.__size--;
       return true;
@@ -108,7 +110,7 @@ export class Pairs<V extends number | boolean | string> {
   public clear(): void {
     const d = this.__pairs;
     for (const key in d) {
-      if (Object.prototype.hasOwnProperty.call(d, key)) {
+      if (Object.hasOwn(d, key)) {
         delete d[key];
       }
     }

@@ -96,7 +96,9 @@ export class DoublyLinkedList<T> {
 
   /** 移除并返回头节点的值 */
   public shift(): T | undefined {
-    if (!this.__head) return undefined;
+    if (!this.__head) {
+      return undefined;
+    }
 
     const value = this.__head.value;
     if (this.__head === this.__tail) {
@@ -115,7 +117,9 @@ export class DoublyLinkedList<T> {
 
   /** 移除并返回尾节点的值 */
   public pop(): T | undefined {
-    if (!this.__tail) return undefined;
+    if (!this.__tail) {
+      return undefined;
+    }
     const value = this.__tail.value;
     if (this.__head === this.__tail) {
       this.__head = this.__tail = null;
@@ -135,7 +139,9 @@ export class DoublyLinkedList<T> {
    * @tip 节点须属于本链表且未被移除，否则返回 null 且链表不受影响
    */
   public insertAfter(node: DoublyLinkedListNode<T>, value: T): DoublyLinkedListNode<T> | null {
-    if (this.checkOwnership && !this.__owns(node)) return null;
+    if (this.checkOwnership && !this.__owns(node)) {
+      return null;
+    }
     const newNode = new DoublyLinkedListNode(value);
     newNode.prev = node;
     newNode.next = node.next;
@@ -156,7 +162,9 @@ export class DoublyLinkedList<T> {
    * @tip 节点须属于本链表且未被移除，否则返回 null 且链表不受影响
    */
   public insertBefore(node: DoublyLinkedListNode<T>, value: T): DoublyLinkedListNode<T> | null {
-    if (this.checkOwnership && !this.__owns(node)) return null;
+    if (this.checkOwnership && !this.__owns(node)) {
+      return null;
+    }
     const newNode = new DoublyLinkedListNode(value);
     newNode.next = node;
     newNode.prev = node.prev;
@@ -178,7 +186,9 @@ export class DoublyLinkedList<T> {
    */
   public remove(node: DoublyLinkedListNode<T>): boolean {
     // 归属校验：拦截来自其他链表或已被移除的节点，避免静默改写指针、错记 size
-    if (!node || (this.checkOwnership && !this.__owns(node))) return false;
+    if (!node || (this.checkOwnership && !this.__owns(node))) {
+      return false;
+    }
 
     if (node.prev) {
       node.prev.next = node.next;
@@ -207,7 +217,9 @@ export class DoublyLinkedList<T> {
     let cur = this.__head;
     let idx = 0;
     while (cur) {
-      if (predicate(cur.value, idx)) return cur;
+      if (predicate(cur.value, idx)) {
+        return cur;
+      }
       cur = cur.next;
       idx++;
     }
@@ -225,7 +237,9 @@ export class DoublyLinkedList<T> {
       // 提前保存后继：Remove 当前节点（会清空其指针）后也能继续沿原链走完
       const next = cur.next;
       callback(cur.value, idx);
-      if (cur === end) break;
+      if (cur === end) {
+        break;
+      }
       cur = next;
       idx++;
     }
@@ -253,7 +267,9 @@ export class DoublyLinkedList<T> {
   private __owns(node: DoublyLinkedListNode<T>): boolean {
     let current: DoublyLinkedListNode<T> | null = this.__head;
     while (current) {
-      if (current === node) return true;
+      if (current === node) {
+        return true;
+      }
       current = current.next;
     }
     return false;

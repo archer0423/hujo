@@ -8,8 +8,10 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Action, ActionResult } from '../cord/action';
-import { journal, JournalLogger } from './journal';
+import type { ActionResult } from '../cord/action';
+import { Action } from '../cord/action';
+import type { JournalLogger } from './journal';
+import { journal } from './journal';
 
 /** 结点配置 */
 export interface KnotOptions {}
@@ -48,7 +50,7 @@ export interface KnotApi<P extends KnotOptions> {
 /**
  * 结点
  */
-export abstract class Knot<P extends KnotOptions = {}> implements KnotApi<P> {
+export abstract class Knot<P extends KnotOptions = object> implements KnotApi<P> {
   // public
 
   public abstract get trait(): string;
@@ -76,8 +78,8 @@ export abstract class Knot<P extends KnotOptions = {}> implements KnotApi<P> {
   }
 
   public async attach(): ActionResult {
-    if (this.__actionAttach) {
-      return this.__actionAttach.promise!;
+    if (this.__actionAttach !== undefined) {
+      return this.__actionAttach!.promise!;
     }
 
     this.__actionAttach = new Action(this._attach.bind(this));
@@ -86,11 +88,11 @@ export abstract class Knot<P extends KnotOptions = {}> implements KnotApi<P> {
     // 定型
     this.options = Object.freeze(this.options);
 
-    return this.__actionAttach.result!;
+    return this.__actionAttach!.result!;
   }
 
   public async detach(): ActionResult {
-    if (this.__actionDetach) {
+    if (this.__actionDetach !== undefined) {
       return this.__actionDetach.promise!;
     }
 

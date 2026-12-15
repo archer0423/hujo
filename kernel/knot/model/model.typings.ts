@@ -8,11 +8,11 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Constructor } from 'cc';
+import type { Constructor } from 'cc';
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { DTO } from './dto';
-import { VO } from './vo';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { DTO } from './dto';
+import type { VO } from './vo';
 
 /** 数据模型配置 */
 export interface ModelOptions extends KnotOptions {

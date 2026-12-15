@@ -8,16 +8,18 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { assetManager, instantiate, Asset, Node, Prefab, Sprite, SpriteAtlas } from 'cc';
+import type { Node, Prefab, Sprite, SpriteAtlas } from 'cc';
+import { Asset, assetManager, instantiate } from 'cc';
 
-import { Knot, KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import { Knot } from '../../core/knot';
 import { Now } from '../../skill/datetime';
 import { Split } from '../../skill/list';
-import { CargoGuiURI } from '../gui/gui.typings';
-import { CargoDigest, CargoDynamicURI, CargoRemoteURI, CargoURI } from './cargo.typings';
-import { CargoDynamicApi } from './dynamic.typings';
-import { CargoRegistryApi } from './registry.typings';
-import { CargoRemoteApi } from './remote.typings';
+import type { CargoGuiURI } from '../gui/gui.typings';
+import type { CargoDigest, CargoDynamicURI, CargoRemoteURI, CargoURI } from './cargo.typings';
+import type { CargoDynamicApi } from './dynamic.typings';
+import type { CargoRegistryApi } from './registry.typings';
+import type { CargoRemoteApi } from './remote.typings';
 import { ParseCargoURI } from './util';
 
 /** 资产管理配置 */
@@ -43,7 +45,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
    * @param frameName 精灵帧
    * @param atlasName 图集
    */
-  setImage(img: Sprite, frameName: CargoURI | string, atlasName?: CargoURI): void;
+  setImage(img: Sprite, frameName: CargoURI, atlasName?: CargoURI): void;
   /**
    * 回收图片
    * @param img 图片组件
@@ -58,7 +60,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K
+    key: K,
   ): T | null;
   /**
    * 从宿主回收资产 (减持引用)
@@ -83,7 +85,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void
+    onprogress?: (curr: number, total: number) => void,
   ): Promise<void>;
   /** 中断资产加载 */
   abort(uri: CargoURI): void;
@@ -128,7 +130,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   }
 
   public get(uri: CargoURI) {
-    return this.__items.get(uri) as CargoDigest | undefined;
+    return this.__items.get(uri);
   }
 
   public set(uri: CargoURI, asset: Asset): void {
@@ -137,13 +139,13 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
       return;
     }
 
-    if (asset && asset.isValid) {
+    if (asset?.isValid) {
       this.__items.set(uri, {
         asset,
         uri,
         recent: Now(),
         ref: 0,
-        ttl: this.registry.get(uri)!.ttl!
+        ttl: this.registry.get(uri)!.ttl!,
       });
       this.__lookup.set(asset, uri);
     } else {
@@ -172,7 +174,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
     return [...this.__items.keys()];
   }
 
-  public setImage(img: Sprite, frameName: CargoURI | string, atlasName?: CargoURI) {
+  public setImage(img: Sprite, frameName: CargoURI, atlasName?: CargoURI) {
     if (atlasName) {
       if (this.has(atlasName)) {
         const atlas = this.get(atlasName) as CargoDigest;
@@ -183,16 +185,20 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
         }
       } else {
         this.load(atlasName).then((ok) => {
-          if (!ok) return;
+          if (!ok) {
+            return;
+          }
           this.setImage(img, frameName, atlasName);
         });
       }
     } else {
-      if (this.has(frameName as CargoURI)) {
-        this.alloc(frameName as CargoURI, img, 'spriteFrame');
+      if (this.has(frameName)) {
+        this.alloc(frameName, img, 'spriteFrame');
       } else {
-        this.load(frameName as CargoURI).then((ok) => {
-          if (!ok) return;
+        this.load(frameName).then((ok) => {
+          if (!ok) {
+            return;
+          }
           this.setImage(img, frameName);
         });
       }
@@ -211,7 +217,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K
+    key: K,
   ): T | null {
     if (this.has(uri)) {
       // 减持旧资产
@@ -221,7 +227,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
       digest.ref++;
       digest.recent = Now();
       (host as Dict)[key] = digest.asset;
-      return digest.asset! as T;
+      return digest.asset as T;
     }
     return null;
   }
@@ -250,7 +256,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public instantiate(uri: CargoGuiURI): Node | null {
     if (this.has(uri)) {
       const node = instantiate(this.get(uri)!.asset as Prefab);
-      // @ts-ignore
+      // @ts-expect-error
       this.alloc(uri, node, '#prefab');
       return node;
     }
@@ -258,7 +264,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   }
 
   public deinstantiate(node: Node): void {
-    // @ts-ignore
+    // @ts-expect-error
     this.free(node, '#prefab');
   }
 
@@ -266,7 +272,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
     return new Promise<boolean>((resolve) => {
       const [protocol] = ParseCargoURI(uri);
       if (protocol === 'remote') {
-        this.remote.load(uri as CargoRemoteURI).then(() => resolve(this.has(uri)));
+        return this.remote.load(uri as CargoRemoteURI).then(() => resolve(this.has(uri)));
       } else {
         return this.dynamic.load(uri).then(() => resolve(this.has(uri)));
       }
@@ -276,7 +282,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void
+    onprogress?: (curr: number, total: number) => void,
   ) {
     return new Promise<void>((resolve) => {
       let curr = 0;

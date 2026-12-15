@@ -14,14 +14,9 @@ import { Knot } from '../../core/knot';
 import { Now } from '../../skill/datetime';
 import { OS } from '../../skill/env';
 import { HashFNV1a } from '../../skill/literal';
-import { AccessApi } from '../access/access.typings';
-import {
-  SentryApi,
-  SentryErrorType,
-  SentryListener,
-  SentryOptions,
-  SentryStats
-} from './sentry.typings';
+import type { AccessApi } from '../access/access.typings';
+import type { SentryApi, SentryListener, SentryOptions, SentryStats } from './sentry.typings';
+import { SentryErrorType } from './sentry.typings';
 
 /**
  * 哨兵结点
@@ -40,7 +35,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       total: 0,
       javascript: 0,
       promise: 0,
-      native: 0
+      native: 0,
     };
   }
 
@@ -91,8 +86,8 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
   protected _detach(): Promise<boolean> {
     if (typeof globalThis.addEventListener === 'function') {
       const removeEventListener = globalThis.removeEventListener.bind(globalThis);
-      removeEventListener('error', this.__jsErrorHandler as SentryListener);
-      removeEventListener('unhandledrejection', this.__promiseErrorHandler as SentryListener);
+      removeEventListener('error', this.__jsErrorHandler! as SentryListener);
+      removeEventListener('unhandledrejection', this.__promiseErrorHandler! as SentryListener);
       this.__jsErrorHandler = undefined;
       this.__promiseErrorHandler = undefined;
     }
@@ -133,7 +128,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       stack: event.error?.stack,
       filename: event.filename,
       lineno: event.lineno,
-      colno: event.colno
+      colno: event.colno,
     });
   }
 
@@ -161,7 +156,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
     this.__report(SentryErrorType.Promise, {
       type: SentryErrorType.Promise,
       message: message,
-      stack: stack
+      stack: stack,
     });
   }
 
@@ -176,16 +171,17 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       message: msg,
       filename: name,
       lineno: line,
-      stack: stack
+      stack: stack,
     });
   }
 
   /** 上报数据 */
   private __report(type: SentryErrorType, payload: Record<string, unknown>) {
     payload.timestamp = Now();
-    payload.device = { os: OS, ...(this.options.device ?? {}) };
+    payload.device = { os: OS, ...this.options.device };
 
-    const hash = HashFNV1a(`${payload.type}|${payload.message}|${payload.stack ?? ''}`);
+    const stack = JSON.stringify(payload?.stack ?? '');
+    const hash = HashFNV1a(`${payload.type}|${payload.message}|${stack}`);
     if (!this.__signatures.has(hash)) {
       this.__signatures.add(hash);
 
@@ -215,7 +211,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
         if (typeof message === 'string' && message.length > 0) {
           return message;
         }
-      } catch (e) {
+      } catch {
         // message 读取器抛错，走后续回退
       }
     }
@@ -225,7 +221,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       if (text !== '[object Object]') {
         return text;
       }
-    } catch (e) {
+    } catch {
       // 忽略，走后续回退
     }
     // JSON 可抛（循环引用 / toJSON 抛错）
@@ -234,7 +230,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       if (typeof json === 'string') {
         return json;
       }
-    } catch (e) {
+    } catch {
       // 忽略，走末级回退
     }
     return Object.prototype.toString.call(reason);
@@ -251,7 +247,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
         if (typeof stack === 'string') {
           return stack;
         }
-      } catch (e) {
+      } catch {
         // stack 读取器抛错，保持 undefined
       }
     }

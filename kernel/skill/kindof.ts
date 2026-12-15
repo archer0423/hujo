@@ -8,7 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { js, Component, Constructor, Node } from 'cc';
+import type { Constructor } from 'cc';
+import { Component, js, Node } from 'cc';
 
 /** 类型枚举 */
 export enum Type {
@@ -40,7 +41,7 @@ export enum Type {
   Float32Array = 'Float32Array',
   Float64Array = 'Float64Array',
   BigInt64Array = 'BigInt64Array',
-  BigUint64Array = 'BigUint64Array'
+  BigUint64Array = 'BigUint64Array',
 }
 
 /** URL 协议前缀匹配（如 https:、javascript:） */
@@ -51,7 +52,7 @@ const ProtocolPattern = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
  * @param target - 要检查的值
  * @returns 值的类型字符串
  */
-export function KindOf(target: unknown): string {
+export function KindOf(target: any): string {
   return Object.prototype.toString.call(target).slice(8, -1);
 }
 
@@ -61,7 +62,7 @@ export function KindOf(target: unknown): string {
  * @param type - 要检查的类型
  * @return 如果值的类型与指定类型匹配则返回 true
  */
-export const IsKindOf = (target: unknown, type: Type) => KindOf(target) === type;
+export const IsKindOf = (target: any, type: Type) => KindOf(target) === type.toString();
 
 /**
  * 检查值是否为 undefined
@@ -69,7 +70,7 @@ export const IsKindOf = (target: unknown, type: Type) => KindOf(target) === type
  * @param value - 要检查的值
  * @returns 如果值为 undefined 则返回 true
  */
-export function IsUndefined<T>(value: T | undefined): value is undefined {
+export function IsUndefined(value: any): value is undefined {
   return IsKindOf(value, Type.Undefined);
 }
 
@@ -79,7 +80,7 @@ export function IsUndefined<T>(value: T | undefined): value is undefined {
  * @param value - 要检查的值
  * @returns 如果值为 null 则返回 true
  */
-export function IsNull<T>(value: T | null): value is null {
+export function IsNull(value: any): value is null {
   return IsKindOf(value, Type.Null);
 }
 
@@ -121,7 +122,7 @@ export function IsEmpty(value: unknown): boolean {
  * @returns 转换为布尔值后的结果
  */
 export function IsTrue(value: unknown): boolean {
-  return Boolean(value) === true;
+  return Boolean(value);
 }
 
 /**
@@ -130,7 +131,7 @@ export function IsTrue(value: unknown): boolean {
  * @returns 转换为布尔值后的结果
  */
 export function IsFalse(value: unknown): boolean {
-  return Boolean(value) === false;
+  return !value;
 }
 
 /**
@@ -221,7 +222,9 @@ export function IsObject(value: unknown): value is Record<string, unknown> {
  * @returns 如果值为纯对象则返回 true
  */
 export function IsPlainObject(value: unknown): value is Record<string, unknown> {
-  if (!IsObject(value)) return false;
+  if (!IsObject(value)) {
+    return false;
+  }
 
   const proto = Object.getPrototypeOf(value);
   return proto === null || proto === Object.prototype;
@@ -432,7 +435,7 @@ export function IsCCComponent(value: unknown): value is Component {
  * @param value - Cocos Creator 对象实例
  * @returns 对象的类名
  */
-export function CCClassOf<T extends Constructor<unknown>>(value: InstanceType<T>): string {
+export function CCClassOf<T extends Constructor>(value: InstanceType<T>): string {
   return js.getClassName(value);
 }
 
@@ -443,10 +446,7 @@ export function CCClassOf<T extends Constructor<unknown>>(value: InstanceType<T>
  * @param type - 要检查的类名
  * @returns 如果对象的类名匹配则返回 true
  */
-export function IsCCClassOf<T extends Constructor<unknown>>(
-  value: InstanceType<T>,
-  type: string
-): boolean {
+export function IsCCClassOf<T extends Constructor>(value: InstanceType<T>, type: string): boolean {
   return CCClassOf(value) === type;
 }
 

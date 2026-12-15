@@ -8,9 +8,9 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { __private, Camera, Canvas, Node, Scene } from 'cc';
+import type { __private, Camera, Canvas, Node, Scene } from 'cc';
 
-import { KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
 
 /** 语言代码 */
 export type LanguageType = __private._pal_system_info_enum_type_language__Language;
@@ -28,7 +28,7 @@ export enum Build {
   /** 候选发布版 */
   Candidate = 'candidate',
   /** 正式发布版 */
-  Release = 'release'
+  Release = 'release',
 }
 
 /** 启动器插件配置 */

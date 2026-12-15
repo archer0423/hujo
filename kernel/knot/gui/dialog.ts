@@ -11,9 +11,10 @@
 import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
-import { GuiDialogApi, GuiDialogOptions } from './dialog.typings';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiViewApi } from './view.typings';
+import type { GuiDialogApi, GuiDialogOptions } from './dialog.typings';
+import type { CargoGuiURI } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiViewApi } from './view.typings';
 
 /** 普通模态弹窗层结点 */
 export class GuiDialog extends GuiLayerApsect<GuiDialogOptions> implements GuiDialogApi {
@@ -35,7 +36,7 @@ export class GuiDialog extends GuiLayerApsect<GuiDialogOptions> implements GuiDi
     return Promise.resolve(true);
   }
 
-  public override async preClose(view: GuiViewApi): Promise<boolean> {
+  public override async preClose(_view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
   }
 

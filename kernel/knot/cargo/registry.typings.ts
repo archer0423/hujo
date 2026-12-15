@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { CargoItem, CargoURI } from './cargo.typings';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { CargoItem, CargoURI } from './cargo.typings';
 
 /** 资产注册表配置 */
 export interface CargoRegistryOptions extends KnotOptions {

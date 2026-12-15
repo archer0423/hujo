@@ -8,28 +8,18 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import {
-  _decorator,
-  game,
-  tween,
-  EventMouse,
-  EventTouch,
-  Layers,
-  Node,
-  Tween,
-  UITransform
-} from 'cc';
+import type { EventMouse, EventTouch } from 'cc';
+import { _decorator, game, Layers, Node, Tween, tween, UITransform } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { Cargo } from '../../knot/cargo/cargo';
-import { CargoGuiURI } from '../../knot/gui/gui.typings';
-import { Wait } from '../../skill/datetime';
+import type { CargoGuiURI } from '../../knot/gui/gui.typings';
 import { GetOwnKeys, GetProperty, SetProperty } from '../../skill/dict';
 import { Clamp } from '../../skill/digit';
 import { RemoveDuplicates, RemoveIndices } from '../../skill/list';
 import { AttachComp } from '../../skill/nood';
 import Muscle from '../muscle';
-import { ListBoxOptions } from './list-box.typings';
+import type { ListBoxOptions } from './list-box.typings';
 import { ListItem } from './list-item';
 
 const { ccclass } = _decorator;
@@ -52,7 +42,7 @@ export abstract class ListView extends Muscle {
     this._data = data ?? [];
     const len = this._data.length;
 
-    this._itemSizes = new Array<number>(len);
+    this._itemSizes = Array.from<number>({ length: len });
     for (let i = 0; i < len; i++) {
       this._itemSizes[i] = this._getEstimatedSize(i);
     }
@@ -121,8 +111,12 @@ export abstract class ListView extends Muscle {
    * @param duration 用时
    */
   public scrollTo(index: number, duration: number = 0) {
-    if (!this.__loaded) return;
-    if (this._data.length === 0) return;
+    if (!this.__loaded) {
+      return;
+    }
+    if (this._data.length === 0) {
+      return;
+    }
 
     if (duration === 0) {
       const clamped = Clamp(index, 0, this._data.length - 1);
@@ -142,12 +136,12 @@ export abstract class ListView extends Muscle {
           { offset },
           {
             easing: 'expoOut',
-            onUpdate: (target) => {
-              this._scrollOffset = target!.offset;
+            onUpdate: (t) => {
+              this._scrollOffset = t!.offset;
               this._velocity = 0;
               this._refreshVisible(false);
-            }
-          }
+            },
+          },
         )
         .start();
     }
@@ -236,7 +230,7 @@ export abstract class ListView extends Muscle {
   /** 上次触摸点 */
   protected _lastTouch!: [number, number];
 
-  protected override onLoad(): void {
+  protected override async onLoad() {
     this._options.paddings ??= [0, 0];
     this._options.spacing ??= 10;
     this._options.friction ??= 5;
@@ -262,7 +256,7 @@ export abstract class ListView extends Muscle {
     this.__loaded = false;
     const keys = GetOwnKeys(this._options.templates) as CargoGuiURI[];
     const cargo = ioc.resolve(Cargo);
-    cargo.loadBatch(keys).then(() => {
+    await cargo.loadBatch(keys).then(() => {
       this.__loaded = true;
       keys.forEach((key) => {
         const items = [];
@@ -276,10 +270,9 @@ export abstract class ListView extends Muscle {
       if (this._data) {
         this.sync(this._data, false);
       }
-      Wait(() => {}, 18);
     });
 
-    super.onLoad?.();
+    return super.onLoad?.();
   }
 
   protected override onEnable(): void {
@@ -299,7 +292,9 @@ export abstract class ListView extends Muscle {
   }
 
   protected override lateUpdate(dt: number): void {
-    if (!this.__loaded) return;
+    if (!this.__loaded) {
+      return;
+    }
 
     if (this._dirtyLayout) {
       this._dirtyLayout = false;
@@ -352,7 +347,9 @@ export abstract class ListView extends Muscle {
     const anchorIndex = this._findStartIndex(-this._scrollOffset);
     for (const [idx, node] of this._activeNodes.entries()) {
       const itemComp = node.getComponent(ListItem) || node.getComponentInChildren(ListItem);
-      if (!itemComp) continue;
+      if (!itemComp) {
+        continue;
+      }
 
       const measured = itemComp.getMeasuredSize();
       const prev = this._itemSizes[idx];
@@ -383,7 +380,9 @@ export abstract class ListView extends Muscle {
    * @param forceBind 是否强制绑定
    */
   protected _refreshVisible(forceBind: boolean) {
-    if (!this.__loaded) return;
+    if (!this.__loaded) {
+      return;
+    }
 
     const len = this._data.length;
     if (len === 0) {
@@ -438,7 +437,7 @@ export abstract class ListView extends Muscle {
       this._totalSize = 0;
     } else {
       if (this._itemLocs.length !== len) {
-        this._itemLocs = new Array<number>(len);
+        this._itemLocs = Array.from<number>({ length: len });
       }
 
       const { spacing, paddings } = this._options;
@@ -461,7 +460,9 @@ export abstract class ListView extends Muscle {
   /** 查找可见范围内的开始索引 */
   protected _findStartIndex(offset: number): number {
     const len = this._data.length;
-    if (len === 0) return 0;
+    if (len === 0) {
+      return 0;
+    }
     let low = 0;
     let high = len - 1;
     let ans = len - 1;
@@ -481,7 +482,9 @@ export abstract class ListView extends Muscle {
   /** 查找可见范围内的结束索引 */
   protected _findEndIndex(offset: number): number {
     const len = this._data.length;
-    if (len === 0) return 0;
+    if (len === 0) {
+      return 0;
+    }
     let low = 0;
     let high = len - 1;
     let ans = len - 1;
@@ -506,19 +509,19 @@ export abstract class ListView extends Muscle {
   protected _obtainNodeByUri(uri: CargoGuiURI, prefill: boolean = false) {
     if (prefill) {
       const node = ioc.resolve(Cargo).instantiate(uri)!;
-      AttachComp(node, this._options.templates[uri]!);
+      AttachComp(node, this._options.templates[uri]);
       SetProperty(node, 'uri', uri);
       node.active = true;
       return node;
     }
 
     let node = this._pools.get(uri)!.pop();
-    if (!node || !node.isValid) {
+    if (!node?.isValid) {
       node = ioc.resolve(Cargo).instantiate(uri)!;
       SetProperty(node, 'uri', uri);
-      AttachComp(node, this._options.templates[uri]!);
+      AttachComp(node, this._options.templates[uri]);
     }
-    this._content!.addChild(node);
+    this._content.addChild(node);
     node.active = true;
     return node;
   }
@@ -531,7 +534,9 @@ export abstract class ListView extends Muscle {
    */
   protected _recycleNode(index: number, node: Node): void {
     this._activeNodes.delete(index);
-    if (!node || !node.isValid) return;
+    if (!node?.isValid) {
+      return;
+    }
 
     const uri = GetProperty<CargoGuiURI>(node, 'uri');
     if (!uri) {
@@ -557,7 +562,9 @@ export abstract class ListView extends Muscle {
    * @param event 触摸事件
    */
   protected _onTouchStart(event: EventTouch) {
-    if (!this.__loaded) return;
+    if (!this.__loaded) {
+      return;
+    }
 
     this._isDragging = true;
     this._velocity = 0;
@@ -571,8 +578,12 @@ export abstract class ListView extends Muscle {
    * @param event 触摸事件
    */
   protected _onTouchMove(event: EventTouch) {
-    if (!this.__loaded) return;
-    if (!this._isDragging) return;
+    if (!this.__loaded) {
+      return;
+    }
+    if (!this._isDragging) {
+      return;
+    }
 
     Tween.stopAllByTag(0xff);
     const { x, y } = event.getUILocation();
@@ -585,8 +596,10 @@ export abstract class ListView extends Muscle {
    * 触摸结束回调
    * @param event 触摸事件
    */
-  protected _onTouchEnd(event: EventTouch) {
-    if (!this.__loaded) return;
+  protected _onTouchEnd(_event: EventTouch) {
+    if (!this.__loaded) {
+      return;
+    }
     this._isDragging = false;
   }
 
@@ -595,7 +608,9 @@ export abstract class ListView extends Muscle {
    * @param event 鼠标事件
    */
   protected _onMouseWheel(event: EventMouse) {
-    if (!this.__loaded) return;
+    if (!this.__loaded) {
+      return;
+    }
 
     const scrollX = event.getScrollX();
     const scrollY = event.getScrollY();

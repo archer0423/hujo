@@ -12,9 +12,7 @@ import { journal } from '../core/journal';
 import { RunSync } from '../skill/might';
 
 /** 回调方法 */
-export interface Handler {
-  (...args: unknown[]): unknown;
-}
+export type Handler = (...args: unknown[]) => unknown;
 
 /**
  * 触发器
@@ -32,7 +30,7 @@ export class Trigger {
     private __handler: Handler,
     private __ctx: unknown,
     private __once: boolean = false,
-    private __args: unknown[] = []
+    private __args: unknown[] = [],
   ) {
     // 直传的数组引用可能被外部变异，构造时快照隔离
     this.__args = __args.slice();
@@ -75,7 +73,7 @@ export class Trigger {
    */
   public run() {
     if (this.isValid) {
-      const [, err] = RunSync(this.__handler!, this.__ctx!, ...this.__args);
+      const [, err] = RunSync(this.__handler, this.__ctx, ...this.__args);
       if (err) {
         journal.system.error('[Trigger] 运行时报错:', err);
       }
@@ -90,7 +88,7 @@ export class Trigger {
    */
   public runWith(...args: unknown[]) {
     if (this.isValid) {
-      const [, err] = RunSync(this.__handler!, this.__ctx!, ...args.concat(this.__args));
+      const [, err] = RunSync(this.__handler, this.__ctx, ...args.concat(this.__args));
       if (err) {
         journal.system.error('[Trigger] 运行时报错:', err);
       }
@@ -186,7 +184,9 @@ export class Triggers {
    * 遍历触发器（注册顺序；开始时取快照，遍历中修改容器不影响本次遍历）
    */
   public each(visit: (trigger: Trigger, index: number) => void): void {
-    this.__container.slice().forEach((trigger, index) => visit(trigger, index));
+    this.__container.slice().forEach((trigger, index) => {
+      visit(trigger, index);
+    });
   }
 
   /**

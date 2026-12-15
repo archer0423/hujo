@@ -10,7 +10,7 @@
 
 import { Knot } from '../../core/knot';
 import { EachProperties } from '../../skill/dict';
-import { AccessApi, AccessDelegate, AccessEntry, AccessKey } from './access.typings';
+import type { AccessApi, AccessDelegate, AccessEntry, AccessKey } from './access.typings';
 
 /** 可访问环境结点 */
 export class Access extends Knot implements AccessApi {
@@ -58,7 +58,7 @@ export class Access extends Knot implements AccessApi {
   // protected
 
   protected _attach(): Promise<boolean> {
-    this.put('global', (globalThis || window || self || frames || {}) as AccessEntry);
+    this.put('global', globalThis || window || self || frames || {});
     this.put('user');
     this.put('dev');
     return Promise.resolve(true);
@@ -82,7 +82,7 @@ export class Access extends Knot implements AccessApi {
 
     return {
       has(k: AccessKey) {
-        return Object.prototype.hasOwnProperty.call(env, k);
+        return Object.hasOwn(env, k);
       },
       get(k: AccessKey) {
         if (this.has(k)) {
@@ -100,7 +100,7 @@ export class Access extends Knot implements AccessApi {
         }
       },
       delete(k: AccessKey) {
-        if (Object.prototype.hasOwnProperty.call(env, k)) {
+        if (Object.hasOwn(env, k)) {
           return delete env[k];
         }
         return false;
@@ -115,7 +115,7 @@ export class Access extends Knot implements AccessApi {
             visit(env[k], k);
           }
         });
-      }
+      },
     };
   }
 

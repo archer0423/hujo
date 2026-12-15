@@ -10,12 +10,13 @@
 
 import { Layers, Node, UITransform } from 'cc';
 
-import { Knot, KnotOptions } from '../../core/knot';
+import type { KnotOptions } from '../../core/knot';
+import { Knot } from '../../core/knot';
 import { SetProperty } from '../../skill/dict';
-import { LauncherApi } from '../launcher/launcher.typings';
-import { GuiApsectApi } from './aspect.typings';
-import { CargoGuiURI, GuiApi, GuiLayer } from './gui.typings';
-import { GuiViewApi } from './view.typings';
+import type { LauncherApi } from '../launcher/launcher.typings';
+import type { GuiApsectApi } from './aspect.typings';
+import type { CargoGuiURI, GuiApi, GuiLayer } from './gui.typings';
+import type { GuiViewApi } from './view.typings';
 
 /**
  * 视图层切片结点
@@ -98,9 +99,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
   }
 
   public async closeAll() {
-    for (const view of this.stack.reverse()) {
-      await this.gui.close(view);
-    }
+    await Promise.all(this.stack.map((v) => this.gui.close(v)));
   }
 
   // protected
@@ -137,19 +136,19 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
   protected _onDidDetach() {}
 
   /** 视图打开回调（进入前） */
-  protected _onDidOpenBegan(view: GuiViewApi): Promise<void> {
+  protected _onDidOpenBegan(_view: GuiViewApi): Promise<void> {
     return Promise.resolve();
   }
   /** 视图打开回调（进入后） */
-  protected _onDidOpenEnded(view: GuiViewApi): Promise<void> {
+  protected _onDidOpenEnded(_view: GuiViewApi): Promise<void> {
     return Promise.resolve();
   }
   /** 视图关闭回调（退出前） */
-  protected _onDidCloseBegan(view: GuiViewApi): Promise<void> {
+  protected _onDidCloseBegan(_view: GuiViewApi): Promise<void> {
     return Promise.resolve();
   }
   /** 视图关闭回调（退出后） */
-  protected _onDidCloseEnded(view: GuiViewApi): Promise<void> {
+  protected _onDidCloseEnded(_view: GuiViewApi): Promise<void> {
     return Promise.resolve();
   }
 

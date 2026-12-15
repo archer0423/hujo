@@ -11,7 +11,7 @@
 import { Knot } from '../../core/knot';
 import { MISC } from '../../skill/env';
 import { RunSync } from '../../skill/might';
-import { SpiderApi, SpiderFields, SpiderFieldMeta, SpiderOptions } from './spider.typings';
+import type { SpiderApi, SpiderFieldMeta, SpiderFields, SpiderOptions } from './spider.typings';
 
 /**
  * 数据监视器结点
@@ -73,29 +73,29 @@ export class Spider extends Knot<SpiderOptions> implements SpiderApi {
 
     if ('interval' in field && 'output' in field) {
       // 添加动态字段
-      const [output, err] = RunSync(field.output, field);
-      if (err) {
+      const [o1, e1] = RunSync(field.output, field);
+      if (e1) {
         this.logger.error(`动态字段首次更新失败，已拒绝添加: ${field.trait}`);
         return;
       }
 
       const timer = setInterval(() => {
-        const [output, e1] = RunSync(field.output, field);
-        if (e1) {
+        const [o2, e2] = RunSync(field.output, field);
+        if (e2) {
           this.logger.error(`动态字段更新失败: ${field.trait}`);
           return;
         }
 
         // 经闭包延迟取全局：spider 消失时 ReferenceError 在此收敛，走自动移除路径
-        const e2 = RunSync(() => this.options.spider.update(field.trait, output!))[1];
-        if (e2) {
+        const e3 = RunSync(() => this.options.spider.update(field.trait, o2!))[1];
+        if (e3) {
           // 反复执行的回调必须隔离：失败即自动移除，避免定时器以原频率持续重抛刷屏
-          this.logger.error(`动态字段更新失败，已自动移除: ${field.trait}`, e2);
+          this.logger.error(`动态字段更新失败，已自动移除: ${field.trait}`, e3);
           this.remove(field.trait);
         }
-      }, field.interval) as unknown as number;
+      }, field.interval);
       this.__container.set(field.trait, { timer: timer });
-      this.options.spider.add(field.trait, output!);
+      this.options.spider.add(field.trait, o1!);
       return;
     }
 
@@ -108,14 +108,14 @@ export class Spider extends Knot<SpiderOptions> implements SpiderApi {
         return;
       }
 
-      const [output, e2] = RunSync(field.output, field);
+      const [o2, e2] = RunSync(field.output, field);
       if (e2) {
         this.logger.error(`手动字段首次更新失败，已拒绝添加: ${field.trait}`, e2);
         return;
       }
 
       this.__container.set(field.trait, { manual: field });
-      this.options.spider.add(field.trait, output!);
+      this.options.spider.add(field.trait, o2!);
       return;
     }
 

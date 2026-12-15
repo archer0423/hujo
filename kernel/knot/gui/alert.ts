@@ -10,10 +10,11 @@
 
 import { Widget } from 'cc';
 
-import { GuiAlertApi, GuiAlertOptions } from './alert.typings';
+import type { GuiAlertApi, GuiAlertOptions } from './alert.typings';
 import { GuiLayerApsect } from './aspect';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiViewApi } from './view.typings';
+import type { CargoGuiURI } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiViewApi } from './view.typings';
 
 /** 紧急模态弹窗层结点 */
 export class GuiAlert extends GuiLayerApsect<GuiAlertOptions> implements GuiAlertApi {
@@ -27,11 +28,11 @@ export class GuiAlert extends GuiLayerApsect<GuiAlertOptions> implements GuiAler
     return GuiLayer.Alert;
   }
 
-  public override async preOpen(uri: CargoGuiURI): Promise<boolean> {
+  public override async preOpen(_uri: CargoGuiURI): Promise<boolean> {
     return Promise.resolve(true);
   }
 
-  public override async preClose(view: GuiViewApi): Promise<boolean> {
+  public override async preClose(_view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
   }
 

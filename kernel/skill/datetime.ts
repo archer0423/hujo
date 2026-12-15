@@ -21,15 +21,10 @@ export interface TimeDebounced {
 }
 
 /** 节流句柄 */
-export interface TimeThrottled {
-  /** 触发节流（参数透传给句柄） */
-  (...args: unknown[]): void;
-}
+export type TimeThrottled = (...args: unknown[]) => void;
 
 /** 同步操作函数类型 */
-export interface TimeConsuming<P extends unknown[] = [], R = void> {
-  (...args: P): R;
-}
+export type TimeConsuming<P extends unknown[] = [], R = void> = (...args: P) => R;
 
 /**
  * 常用数值
@@ -52,7 +47,7 @@ export const TIME = {
     /**  1 周 */
     WEEK: 604_800_000,
     /** 1 月（按30天计算） */
-    MONTH: 2_592_000_000
+    MONTH: 2_592_000_000,
   },
   /** 以秒计 */
   SEC: {
@@ -71,8 +66,8 @@ export const TIME = {
     /**  1 周 */
     WEEK: 604_800,
     /** 1 月（按30天计算） */
-    MONTH: 2_592_000
-  }
+    MONTH: 2_592_000,
+  },
 } as const;
 
 /**
@@ -257,7 +252,9 @@ export function DiffDate(d1: Date, d2?: Date): number {
  * @returns 是否为闰年
  */
 export function IsLeapYear(y?: number): boolean {
-  if (!Number.isFinite(y)) y = YearOf();
+  if (!Number.isFinite(y)) {
+    y = YearOf();
+  }
   y = Math.trunc(y as number);
   return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 }
@@ -286,7 +283,7 @@ export function ParseDate(d?: Date): {
     m: MinuteOf(d),
     s: SecondOf(d),
     ms: MillisecondOf(d),
-    ts: TimeOf(d)
+    ts: TimeOf(d),
   };
 }
 
@@ -342,8 +339,8 @@ export function FmtTime(
     day: '天',
     hour: '时',
     minute: '分',
-    second: '秒'
-  }
+    second: '秒',
+  },
 ): {
   days: number;
   hours: number;
@@ -394,7 +391,7 @@ export async function Wait<R = unknown>(
         const result =
           typeof handle === 'function'
             ? await (handle as (...a: unknown[]) => R | PromiseLike<R>)(...args)
-            : (handle as R);
+            : handle;
         resolve(result);
       } catch (e) {
         reject(e);
@@ -416,10 +413,10 @@ export async function Wait<R = unknown>(
 export function Throttle(
   handle: TimeConsuming<unknown[], unknown>,
   context = {},
-  delay: number = 500
+  delay: number = 500,
 ): TimeThrottled {
   let lastTime = 0; // 记录上次执行时间
-  return function (...args: unknown[]) {
+  return (...args: unknown[]) => {
     const time = Now();
     // 超过时间间隔才执行
     if (time - lastTime >= delay) {
@@ -443,18 +440,22 @@ export function Throttle(
 export function Debounce(
   handle: TimeConsuming<unknown[], unknown>,
   context = {},
-  delay: number = 500
+  delay: number = 500,
 ): TimeDebounced {
   let timer: ReturnType<typeof setTimeout>;
   const debounced = (...args: unknown[]) => {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
     timer = setTimeout(() => {
       handle.apply(context, args);
       timer = 0;
-    }, delay) as ReturnType<typeof setTimeout>;
+    }, delay);
   };
   debounced.cancel = () => {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
     timer = 0;
   };
   return debounced;

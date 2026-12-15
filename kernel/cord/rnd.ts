@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Dict } from '../skill/dict';
+import type { Dict } from '../skill/dict';
 
 /**
  * 随机数生产车间
@@ -57,7 +57,9 @@ export class RNG {
    * @returns min 到 max 之间的随机浮点数
    */
   public randomFromTo(min: number, max: number): number {
-    if (min > max) [min, max] = [max, min];
+    if (min > max) {
+      [min, max] = [max, min];
+    }
     return min + this.random() * (max - min);
   }
 
@@ -76,18 +78,24 @@ export class RNG {
     min = Math.trunc(min);
     max = Math.trunc(max);
 
-    if (min === max) return min;
-    if (min > max) [min, max] = [max, min];
+    if (min === max) {
+      return min;
+    }
+    if (min > max) {
+      [min, max] = [max, min];
+    }
     switch (range) {
-      case '10': // [min, max)
-        return min + Math.floor(this.random() * (max - min));
       case '01': // (min, max]
         return min + 1 + Math.floor(this.random() * (max - min));
       case '11': // [min, max]
         return min + Math.floor(this.random() * (max - min + 1));
       case '00': // (min, max)
-        if (max - min < 2) throw new RangeError('左右全开区间要求 max - min >= 2');
+        if (max - min < 2) {
+          throw new RangeError('左右全开区间要求 max - min >= 2');
+        }
         return min + 1 + Math.floor(this.random() * (max - min - 1));
+      default:
+        return min + Math.floor(this.random() * (max - min));
     }
   }
 
@@ -176,7 +184,7 @@ export class RNG {
     y: number,
     startRad: number,
     endRad: number,
-    r: number
+    r: number,
   ): { x: number; y: number } {
     const rad = this.randomFromTo(startRad, endRad);
     // 半径按 sqrt 采样以保证面积均匀（线性采样会向圆心聚集）
@@ -200,7 +208,7 @@ export class RNG {
     y: number,
     startRad: number,
     endRad: number,
-    r: number
+    r: number,
   ): { x: number; y: number } {
     const rad = this.randomFromTo(startRad, endRad);
     x += Math.cos(rad) * r;
@@ -286,7 +294,7 @@ export class RNG {
   public randomWeight<T>(
     arr: T[],
     weighted?: (t: T) => number,
-    key: string = 'weight'
+    key: string = 'weight',
   ): T | undefined {
     if (arr.length === 0) {
       return undefined;
@@ -337,12 +345,15 @@ export class RNG {
    */
   public randomFromArray<T>(arr: T[], n: number = 1): T[] {
     const len = arr.length;
-    if (n <= 0 || len === 0 || !Number.isFinite(n)) return [];
+    if (n <= 0 || len === 0 || !Number.isFinite(n)) {
+      return [];
+    }
     const count = Math.min(Math.trunc(n), len);
-    if (count <= 0) return [];
+    if (count <= 0) {
+      return [];
+    }
 
-    const indices = new Array<number>(len);
-    for (let i = 0; i < len; i++) indices[i] = i;
+    const indices = Array.from({ length: len }, (_, i) => i);
     for (let i = 0; i < count; i++) {
       const j = i + Math.floor(this.random() * (len - i));
       [indices[i], indices[j]] = [indices[j], indices[i]];

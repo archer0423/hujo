@@ -8,7 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { view, Node, UITransform } from 'cc';
+import type { Node } from 'cc';
+import { UITransform, view } from 'cc';
 
 import { Range } from './digit';
 
@@ -34,7 +35,7 @@ export function LayoutHorizontal(
     SpacingX?: number;
     AlignVertical?: 'Top' | 'Center' | 'Bottom';
     Direction?: 'Forward' | 'Backward';
-  }
+  },
 ) {
   // 初始化配置
   options = {
@@ -45,7 +46,7 @@ export function LayoutHorizontal(
     SpacingX: 0,
     AlignVertical: 'Center',
     Direction: 'Forward',
-    ...options
+    ...options,
   };
 
   const uit = container.getComponent(UITransform)!;
@@ -54,7 +55,7 @@ export function LayoutHorizontal(
   if (count === 0) {
     uit.setContentSize(
       options.PaddingLeft! + options.PaddingRight!,
-      options.PaddingTop! + options.PaddingBottom!
+      options.PaddingTop! + options.PaddingBottom!,
     );
     return;
   }
@@ -133,7 +134,7 @@ export function LayoutVertical(
     SpacingY?: number;
     AlignHorizontal?: 'Left' | 'Center' | 'Right';
     Direction?: 'Forward' | 'Backward';
-  }
+  },
 ) {
   // 初始化配置
   options = {
@@ -144,7 +145,7 @@ export function LayoutVertical(
     SpacingY: 0,
     AlignHorizontal: 'Center',
     Direction: 'Forward',
-    ...options
+    ...options,
   };
 
   const uit = container.getComponent(UITransform)!;
@@ -153,7 +154,7 @@ export function LayoutVertical(
   if (count === 0) {
     uit.setContentSize(
       options.PaddingLeft! + options.PaddingRight!,
-      options.PaddingTop! + options.PaddingBottom!
+      options.PaddingTop! + options.PaddingBottom!,
     );
     return;
   }
@@ -238,7 +239,7 @@ export function LayoutFlow(
     LineHeight?: number;
     AlignVertical?: 'Top' | 'Center' | 'Bottom';
     Direction?: 'Forward' | 'Backward';
-  }
+  },
 ) {
   // 初始化配置
   options = {
@@ -252,7 +253,7 @@ export function LayoutFlow(
     AlignVertical: 'Center',
     Direction: 'Forward',
     LineHeight: 20,
-    ...options
+    ...options,
   };
 
   const uit = container.getComponent(UITransform)!;
@@ -261,7 +262,7 @@ export function LayoutFlow(
   if (count === 0) {
     uit.setContentSize(
       options.PaddingLeft! + options.PaddingRight!,
-      options.PaddingTop! + options.PaddingBottom!
+      options.PaddingTop! + options.PaddingBottom!,
     );
     return;
   }
@@ -280,8 +281,8 @@ export function LayoutFlow(
   let currLine = 0;
   const lines: { height: number; sizes: [number, number, string][] }[] = [];
 
-  items.forEach((v: Node) => {
-    const item = v as Node & { __hyper_char__: string };
+  items.forEach((node: Node) => {
+    const item = node as Node & { __hyper_char__: string };
     const { width, height } = item.getComponent(UITransform)!;
     if (currLine === 0 && width >= containerWidth) {
       // 如果第一个子项的宽度大于容器宽度或子项为换行符，则添加子项后再换行
@@ -299,7 +300,7 @@ export function LayoutFlow(
       (lines[currLine] ??= { height, sizes: [] }).sizes.push([
         0,
         options.LineHeight!,
-        item.__hyper_char__
+        item.__hyper_char__,
       ]);
     } else if (currWidth + width > containerWidth) {
       // 如果新增的子项宽度加上当前行宽度大于容器宽度，则换行后再添加子项
@@ -314,7 +315,7 @@ export function LayoutFlow(
       (lines[currLine] ??= { height: options.LineHeight!, sizes: [] }).sizes.push([
         width,
         height,
-        item.__hyper_char__
+        item.__hyper_char__,
       ]);
     } else {
       // 否则继续添加子项
@@ -322,7 +323,7 @@ export function LayoutFlow(
       (lines[currLine] ??= { height: 0, sizes: [] }).sizes.push([
         width,
         height,
-        item.__hyper_char__
+        item.__hyper_char__,
       ]);
     }
   });
@@ -333,7 +334,9 @@ export function LayoutFlow(
   lines[currLine].height = lines[currLine].sizes
     .map((v) => v[1])
     .reduce((a, b) => Math.max(a, b), 0);
-  lines.forEach((line) => (containerHeight += line.height));
+  lines.forEach((line) => {
+    containerHeight += line.height;
+  });
   containerHeight += (lines.length - 1) * options.SpacingY!;
 
   // 设置容器尺寸
@@ -399,7 +402,7 @@ export function LayoutGrid(
     SpacingX?: number;
     SpacingY?: number;
     Direction?: 'horizontal' | 'vertical';
-  } = {}
+  } = {},
 ) {
   // 初始化配置
   options = {
@@ -413,7 +416,7 @@ export function LayoutGrid(
     CellHeight: 0,
     Cols: 1,
     Direction: 'horizontal',
-    ...options
+    ...options,
   };
   options.Cols = Math.max(1, Number.isFinite(options.Cols) ? Math.ceil(options.Cols as number) : 1);
 
@@ -431,7 +434,7 @@ export function LayoutGrid(
   if (count === 0) {
     uit.setContentSize(
       containerWidth,
-      options.PaddingTop! + options.PaddingBottom! + options.CellHeight!
+      options.PaddingTop! + options.PaddingBottom! + options.CellHeight!,
     );
     return;
   }
@@ -459,7 +462,7 @@ export function LayoutGrid(
       const item = items[i];
       const height = options.CellHeight!;
       const col = i % options.Cols;
-      if (col == 0) {
+      if (col === 0) {
         currX = fromX;
         currY -= height + options.SpacingY!;
       }

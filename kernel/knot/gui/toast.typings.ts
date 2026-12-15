@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotOptions } from '../../core/knot';
-import { GuiApsectApi } from './aspect.typings';
+import type { KnotOptions } from '../../core/knot';
+import type { GuiApsectApi } from './aspect.typings';
 
 /** 消息提示层配置 */
 export interface GuiToastOptions extends KnotOptions {}

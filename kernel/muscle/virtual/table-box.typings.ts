@@ -8,10 +8,10 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Constructor } from 'cc';
+import type { Constructor } from 'cc';
 
-import { ListBoxOptions } from './list-box.typings';
-import { TableView } from './table-view';
+import type { ListBoxOptions } from './list-box.typings';
+import type { TableView } from './table-view';
 
 /** 虚拟表格配置 */
 export interface TableBoxOptions<T extends TableView> extends Omit<ListBoxOptions<T>, 'listview'> {

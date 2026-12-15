@@ -8,7 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { _decorator, Node, UITransform } from 'cc';
+import type { Node } from 'cc';
+import { _decorator, UITransform } from 'cc';
 
 import { Clamp } from '../../skill/digit';
 import { ListView } from './list-view';
@@ -48,11 +49,11 @@ export abstract class HorizontalBackwardListView extends ListView {
     node.setPosition(posX, 0);
   }
 
-  protected override _getMoveDelta(x: number, y: number): number {
+  protected override _getMoveDelta(x: number, _y: number): number {
     return x - this._lastTouch[0];
   }
 
-  protected override _getScrollDelta(x: number, y: number): number {
+  protected override _getScrollDelta(_x: number, y: number): number {
     return y * 0.1;
   }
 
@@ -71,7 +72,9 @@ export abstract class HorizontalBackwardListView extends ListView {
   protected override _onBounceStart(dt: number): void {
     const diff = -this._scrollOffset;
     this._scrollOffset += diff * Math.min(1, this._options.bounce! * dt * 0.1);
-    if (Math.abs(this._scrollOffset) < 0.2) this._scrollOffset = 0;
+    if (Math.abs(this._scrollOffset) < 0.2) {
+      this._scrollOffset = 0;
+    }
     this._velocity = 0;
   }
 
@@ -79,7 +82,9 @@ export abstract class HorizontalBackwardListView extends ListView {
     const maxOffset = this._getMaxScrollOffset();
     const diff = -maxOffset - this._scrollOffset;
     this._scrollOffset += diff * Math.min(1, this._options.bounce! * dt * 0.1);
-    if (Math.abs(this._scrollOffset + maxOffset) < 0.2) this._scrollOffset = -maxOffset;
+    if (Math.abs(this._scrollOffset + maxOffset) < 0.2) {
+      this._scrollOffset = -maxOffset;
+    }
     this._velocity = 0;
   }
 

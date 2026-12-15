@@ -11,7 +11,12 @@
 import { native, sys } from 'cc';
 
 import { Knot } from '../../core/knot';
-import { NativeApi, NativeDataType, NativeEventListener, NativeRawData } from './native.typings';
+import type {
+  NativeApi,
+  NativeDataType,
+  NativeEventListener,
+  NativeRawData,
+} from './native.typings';
 
 /**
  * 原生信道结点
@@ -30,7 +35,9 @@ export class Native extends Knot implements NativeApi {
   }
 
   public on(event: string, listener: NativeEventListener, once: boolean = false) {
-    if (!sys.isNative) return;
+    if (!sys.isNative) {
+      return;
+    }
 
     if (event === '' || event.length <= 2) {
       this.logger.warn(`事件必须是有效的字符串，且长度不少于2 >>> ${event}`);
@@ -49,7 +56,9 @@ export class Native extends Knot implements NativeApi {
   }
 
   public off(event: string) {
-    if (!sys.isNative) return;
+    if (!sys.isNative) {
+      return;
+    }
 
     if (this.__channel.has(event)) {
       this.__removeEventListener(event, this.__channel.get(event)!);
@@ -57,7 +66,9 @@ export class Native extends Knot implements NativeApi {
   }
 
   public clear() {
-    if (!sys.isNative) return;
+    if (!sys.isNative) {
+      return;
+    }
 
     for (const [event] of this.__channel) {
       this.off(event);
@@ -71,7 +82,9 @@ export class Native extends Knot implements NativeApi {
   }
 
   public dispatch(event: string, arg?: NativeRawData): void {
-    if (!sys.isNative) return;
+    if (!sys.isNative) {
+      return;
+    }
 
     const type = typeof arg;
     if (type === 'undefined') {
@@ -146,7 +159,7 @@ export class Native extends Knot implements NativeApi {
               this.logger.error(`数据解析错误 >>> ${event}`, data);
             }
           } catch (e) {
-            this.logger.error(`数据解析错误 >>> ${event}`, data);
+            this.logger.error(`数据解析错误 >>> ${event}`, e, data);
           }
         }
       };

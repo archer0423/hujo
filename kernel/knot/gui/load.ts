@@ -11,9 +11,10 @@
 import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiLoadApi, GuiLoadOptions } from './load.typings';
-import { GuiViewApi } from './view.typings';
+import type { CargoGuiURI } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiLoadApi, GuiLoadOptions } from './load.typings';
+import type { GuiViewApi } from './view.typings';
 
 /** 加载层结点 */
 export class GuiLoad extends GuiLayerApsect<GuiLoadOptions> implements GuiLoadApi {
@@ -38,11 +39,11 @@ export class GuiLoad extends GuiLayerApsect<GuiLoadOptions> implements GuiLoadAp
     return Promise.resolve(true);
   }
 
-  public override async preClose(view: GuiViewApi): Promise<boolean> {
+  public override async preClose(_view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
   }
 
-  protected override async _onDidOpenBegan(view: GuiViewApi): Promise<void> {
+  protected override async _onDidOpenBegan(_view: GuiViewApi): Promise<void> {
     await this.gui.closeLayer(GuiLayer.Dialog);
     await this.gui.closeLayer(GuiLayer.Popup);
     await this.gui.closeLayer(GuiLayer.Screen);

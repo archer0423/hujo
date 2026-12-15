@@ -8,19 +8,18 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Button, Node, Vec2, v2, UITransform, game, macro, EventTouch } from 'cc';
+import type { EventTouch, Vec2 } from 'cc';
+import { Button, game, macro, Node, UITransform, v2 } from 'cc';
 
 import { QuickInvoke } from './invoker';
 
 /** 长按回调接口 */
-export interface Hold {
-  (count: number, ...args: any[]): void;
-}
+export type Hold = (count: number, ...args: any[]) => void;
 
 /** 长按节点接口 */
 interface HoldNode extends Node {
-  __hold_unbinder__?: Function;
-  __hold_items__?: Map<string, Function>;
+  __hold_unbinder__?: () => void;
+  __hold_items__?: Map<string, () => void>;
 }
 
 /** 长按配置 */
@@ -50,7 +49,7 @@ export function QuickBindHold(btn: Button | Node, options: HoldOptions) {
   const { alias, thisPtr, holder, args, activation, increment } = {
     activation: 0.3,
     increment: 0.1,
-    ...options
+    ...options,
   };
 
   if (items.has(`${alias}onStart`)) {
@@ -61,7 +60,7 @@ export function QuickBindHold(btn: Button | Node, options: HoldOptions) {
   let elapsed: number = 0;
   let count: number = 0;
   let stopped = false;
-  let loc: Vec2 = v2();
+  const loc: Vec2 = v2();
   const uit = target.getComponent(UITransform)!;
   const timer = target.components[0];
   function tick() {
@@ -99,7 +98,7 @@ export function QuickBindHold(btn: Button | Node, options: HoldOptions) {
   // target.on(Node.EventType.MOUSE_LEAVE, stopTimer);
 
   if (!target.__hold_unbinder__) {
-    const unbinder = (target.__hold_unbinder__ = function () {
+    const unbinder = (target.__hold_unbinder__ = () => {
       stopTimer();
       delete target.__hold_unbinder__;
       QuickUnbindAllHold(target);
@@ -116,7 +115,7 @@ export function QuickBindHold(btn: Button | Node, options: HoldOptions) {
 export function QuickUnbindHold(btn: Button | Node, alias: string) {
   const target = (btn instanceof Button ? btn.node : btn) as HoldNode;
   const items = target.__hold_items__;
-  if (items && items.has(`${alias}onStart`)) {
+  if (items?.has(`${alias}onStart`)) {
     target.off(Node.EventType.TOUCH_START, items.get(`${alias}#onStart`));
     target.off(Node.EventType.TOUCH_END, items.get(`${alias}#onEnded`));
     target.off(Node.EventType.TOUCH_CANCEL, items.get(`${alias}#onCancel`));

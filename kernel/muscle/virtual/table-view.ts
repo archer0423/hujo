@@ -8,12 +8,13 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { _decorator, Node, UITransform } from 'cc';
+import type { Node } from 'cc';
+import { _decorator, UITransform } from 'cc';
 
 import { Clamp } from '../../skill/digit';
 import { ListItem } from './list-item';
 import { ListView } from './list-view';
-import { TableBoxOptions } from './table-box.typings';
+import type { TableBoxOptions } from './table-box.typings';
 
 const { ccclass } = _decorator;
 
@@ -31,10 +32,14 @@ export abstract class TableView extends ListView {
   }
   public set perLine(v: number) {
     const next = Math.max(1, v | 0);
-    if (next === this._perLine) return;
+    if (next === this._perLine) {
+      return;
+    }
     this._perLine = next;
     this._tableOptions.perLine = next;
-    if (!this._vui) return;
+    if (!this._vui) {
+      return;
+    }
     this._dirtyLayout = true;
     this._rebuild(0);
     this._refreshVisible(true);
@@ -46,7 +51,9 @@ export abstract class TableView extends ListView {
   }
   public set growth(v: 'forward' | 'backward') {
     const next = v === 'backward' ? -1 : 1;
-    if (next === this._growth) return;
+    if (next === this._growth) {
+      return;
+    }
     this._growth = next;
     this._tableOptions.growth = this.growth;
     this._refreshVisible(false);
@@ -74,13 +81,13 @@ export abstract class TableView extends ListView {
   /** 行/列数量 */
   protected _lineCount: number = 0;
 
-  protected override onLoad(): void {
+  protected override async onLoad() {
     const options = this._tableOptions;
     options.growth ??= 'forward';
     options.perLine ??= 1;
     this._growth = options.growth === 'backward' ? -1 : 1;
     this._perLine = Math.max(1, options.perLine | 0);
-    super.onLoad();
+    return super.onLoad();
   }
 
   protected override _prepare(): void {
@@ -151,7 +158,9 @@ export abstract class TableView extends ListView {
   protected override _onBounceStart(dt: number): void {
     const diff = -this._scrollOffset;
     this._scrollOffset += diff * Math.min(1, this._options.bounce! * dt * 0.1);
-    if (Math.abs(this._scrollOffset) < 0.2) this._scrollOffset = 0;
+    if (Math.abs(this._scrollOffset) < 0.2) {
+      this._scrollOffset = 0;
+    }
     this._velocity = 0;
   }
 
@@ -161,7 +170,9 @@ export abstract class TableView extends ListView {
       this._options.type === 'vertical' && this._options.direction === 'forward' ? max : -max;
     const diff = target - this._scrollOffset;
     this._scrollOffset += diff * Math.min(1, this._options.bounce! * dt * 0.1);
-    if (Math.abs(this._scrollOffset - target) < 0.2) this._scrollOffset = target;
+    if (Math.abs(this._scrollOffset - target) < 0.2) {
+      this._scrollOffset = target;
+    }
     this._velocity = 0;
   }
 
@@ -172,7 +183,7 @@ export abstract class TableView extends ListView {
     return this._options.direction === 'forward' ? this._lastTouch[0] - x : x - this._lastTouch[0];
   }
 
-  protected override _getScrollDelta(x: number, y: number): number {
+  protected override _getScrollDelta(_x: number, y: number): number {
     if (this._options.type === 'vertical') {
       return y * 0.1;
     }
@@ -215,9 +226,15 @@ export abstract class TableView extends ListView {
 
     const lineCount = Math.ceil(len / perLine);
     this._lineCount = lineCount;
-    if (this._lineSizes.length !== lineCount) this._lineSizes.length = lineCount;
-    if (this._lineLocs.length !== lineCount) this._lineLocs.length = lineCount;
-    if (this._itemLocs.length !== len) this._itemLocs.length = len;
+    if (this._lineSizes.length !== lineCount) {
+      this._lineSizes.length = lineCount;
+    }
+    if (this._lineLocs.length !== lineCount) {
+      this._lineLocs.length = lineCount;
+    }
+    if (this._itemLocs.length !== len) {
+      this._itemLocs.length = len;
+    }
 
     const { spacing, paddings } = this._options;
     const startLine = Clamp(Math.floor(fromIndex / perLine), 0, lineCount - 1);
@@ -253,35 +270,47 @@ export abstract class TableView extends ListView {
 
   protected override _findStartIndex(offset: number): number {
     const len = this._data.length;
-    if (len === 0) return 0;
+    if (len === 0) {
+      return 0;
+    }
     return Math.min(this._findStartLine(offset) * this._perLine, len - 1);
   }
 
   protected override _findEndIndex(offset: number): number {
     const len = this._data.length;
-    if (len === 0) return 0;
+    if (len === 0) {
+      return 0;
+    }
     return Math.min((this._findEndLine(offset) + 1) * this._perLine - 1, len - 1);
   }
 
   protected override _measureAndAdjustActiveItems(): void {
-    if (this._activeNodes.size === 0) return;
+    if (this._activeNodes.size === 0) {
+      return;
+    }
 
     const perLine = this._perLine;
     let minChangedLine = Infinity;
 
     for (const [idx, node] of this._activeNodes) {
       const itemComp = node.getComponent(ListItem) || node.getComponentInChildren(ListItem);
-      if (!itemComp) continue;
+      if (!itemComp) {
+        continue;
+      }
 
       const measured = itemComp.getMeasuredSize();
       if (Math.abs(measured - (this._itemSizes[idx] ?? 0)) > 0.5) {
         this._itemSizes[idx] = measured;
         const line = Math.floor(idx / perLine);
-        if (line < minChangedLine) minChangedLine = line;
+        if (line < minChangedLine) {
+          minChangedLine = line;
+        }
       }
     }
 
-    if (minChangedLine === Infinity) return;
+    if (minChangedLine === Infinity) {
+      return;
+    }
 
     const anchorLine = Math.floor(this._findStartIndex(this._getViewStart()) / perLine);
     const oldSizes = this._lineSizes.slice(0, anchorLine);
@@ -319,10 +348,10 @@ export abstract class TableView extends ListView {
     index: number,
     size: number,
     anchor: number,
-    horizontal: boolean
+    horizontal: boolean,
   ): number {
     const perLine = this._perLine;
-    const line = Math.floor(index / perLine);
+    // const line = Math.floor(index / perLine);
     const slot = index % perLine;
     // 反方向按满行/满列槽位倒序，末行/末列不满时也保持从远端开始排列
     const order = this._growth > 0 ? slot : perLine - 1 - slot;
@@ -342,7 +371,9 @@ export abstract class TableView extends ListView {
   /** 查找可见范围内的开始行/列 */
   protected _findStartLine(offset: number): number {
     const count = this._lineCount;
-    if (count === 0) return 0;
+    if (count === 0) {
+      return 0;
+    }
 
     let low = 0;
     let high = count - 1;
@@ -363,7 +394,9 @@ export abstract class TableView extends ListView {
   /** 查找可见范围内的结束行/列 */
   protected _findEndLine(offset: number): number {
     const count = this._lineCount;
-    if (count === 0) return -1;
+    if (count === 0) {
+      return -1;
+    }
 
     let low = 0;
     let high = count - 1;

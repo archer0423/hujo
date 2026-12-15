@@ -8,17 +8,24 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { AudioClip, AudioSource, Layers, Node } from 'cc';
+import type { AudioClip } from 'cc';
+import { AudioSource, Layers, Node } from 'cc';
 
 import { Knot } from '../../core/knot';
 import { Now } from '../../skill/datetime';
 import { Clamp01 } from '../../skill/digit';
-import { ArchiveApi, ArchiveDocumentApi } from '../archive/archive.typings';
-import { CargoApi } from '../cargo/cargo';
-import { CargoURI } from '../cargo/cargo.typings';
+import type { ArchiveApi, ArchiveDocumentApi } from '../archive/archive.typings';
+import type { CargoApi } from '../cargo/cargo';
+import type { CargoURI } from '../cargo/cargo.typings';
 import { ParseCargoURI } from '../cargo/util';
-import { LauncherApi } from '../launcher/launcher.typings';
-import { SoundApi, SoundOptions, SoundRegistry, SoundSession, SoundType } from './sound.typings';
+import type { LauncherApi } from '../launcher/launcher.typings';
+import type {
+  SoundApi,
+  SoundOptions,
+  SoundRegistry,
+  SoundSession,
+  SoundType,
+} from './sound.typings';
 
 /**
  * 音频播放器结点
@@ -144,15 +151,15 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       scalar: 1,
       maxInstances: 0,
       timeAllotted: 0,
-      ...registry
+      ...registry,
     };
 
-    derivative.scalar = Number.isFinite(derivative.scalar) ? Clamp01(derivative.scalar!) : 1;
+    derivative.scalar = Number.isFinite(derivative.scalar) ? Clamp01(derivative.scalar) : 1;
     derivative.timeAllotted = Number.isFinite(derivative.timeAllotted)
-      ? Math.max(0, derivative.timeAllotted!)
+      ? Math.max(0, derivative.timeAllotted)
       : 0;
     derivative.maxInstances = Number.isFinite(derivative.maxInstances)
-      ? Math.max(0, derivative.maxInstances! | 0)
+      ? Math.max(0, derivative.maxInstances | 0)
       : 0;
 
     if (derivative.type === 'music') {
@@ -227,54 +234,59 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
 
       const session = this.__startSession(uri);
 
-      this.cargo.load(uri).then((ok) => {
-        if (!ok) {
-          this.logger.warn(`音频资产加载失败 >>> ${uri}`);
-          resolve(0);
-        }
+      this.cargo
+        .load(uri)
+        .then((ok) => {
+          if (!ok) {
+            this.logger.warn(`音频资产加载失败 >>> ${uri}`);
+            resolve(0);
+          }
 
-        const clip = this.cargo.get(uri)!.asset as AudioClip;
-        switch (type) {
-          case 'one-shot-effect':
-            {
-              // @ts-ignore
-              this.cargo.alloc(uri, session.source, `#clip-${session.id}`);
-              // 一次性播放
-              session.source.playOneShot(clip, scalar!);
-              // 超时回收
-              setTimeout(() => this.stop(session.id), clip.getDuration() * 1000 + 100);
-            }
-            break;
-          case 'effect':
-            {
-              this.cargo.alloc(uri, session.source, 'clip');
-              session.source.volume = this.effectVolume * scalar! * 0.01;
-              session.source.loop = loop!;
-              session.source.play();
-              session.source.node.once(
-                AudioSource.EventType.ENDED,
-                () => this.stop(session.id),
-                this
-              );
-            }
-            break;
-          case 'music':
-            {
-              this.cargo.alloc(uri, session.source, 'clip');
-              session.source.volume = this.musicVolume * scalar! * 0.01;
-              session.source.loop = loop!;
-              session.source.play();
-              session.source.node.once(
-                AudioSource.EventType.ENDED,
-                () => this.stop(session.id),
-                this
-              );
-            }
-            break;
-        }
+          const clip = this.cargo.get(uri)!.asset as AudioClip;
+          switch (type) {
+            case 'one-shot-effect':
+              {
+                // @ts-expect-error
+                this.cargo.alloc(uri, session.source, `#clip-${session.id}`);
+                // 一次性播放
+                session.source.playOneShot(clip, scalar);
+                // 超时回收
+                setTimeout(() => this.stop(session.id), clip.getDuration() * 1000 + 100);
+              }
+              break;
+            case 'effect':
+              {
+                this.cargo.alloc(uri, session.source, 'clip');
+                session.source.volume = this.effectVolume * scalar! * 0.01;
+                session.source.loop = loop!;
+                session.source.play();
+                session.source.node.once(
+                  AudioSource.EventType.ENDED,
+                  () => this.stop(session.id),
+                  this,
+                );
+              }
+              break;
+            case 'music':
+              {
+                this.cargo.alloc(uri, session.source, 'clip');
+                session.source.volume = this.musicVolume * scalar! * 0.01;
+                session.source.loop = loop!;
+                session.source.play();
+                session.source.node.once(
+                  AudioSource.EventType.ENDED,
+                  () => this.stop(session.id),
+                  this,
+                );
+              }
+              break;
+          }
 
-        resolve(session.id);
-      });
+          resolve(session.id);
+        })
+        .catch((e) => this.logger.error(e));
+    }).catch((e) => {
+      this.logger.error(e);
     });
   }
 
@@ -284,13 +296,19 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     this.__applyAction(arg, (session) => session.source.pause());
   }
   public pauseEffect(): void {
-    this.__sessions.forEach((s) => s.type === 'effect' && this.pause(s.id));
+    this.__sessions.forEach((s) => {
+      s.type === 'effect' && this.pause(s.id);
+    });
   }
   public pauseMusic(): void {
-    this.__sessions.forEach((s) => s.type === 'music' && this.pause(s.id));
+    this.__sessions.forEach((s) => {
+      s.type === 'music' && this.pause(s.id);
+    });
   }
   public pauseAll(): void {
-    this.__sessions.forEach((s) => this.pause(s.id));
+    this.__sessions.forEach((s) => {
+      this.pause(s.id);
+    });
   }
 
   public resume(id: number): void;
@@ -299,13 +317,19 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     this.__applyAction(arg, (session) => session.source.play());
   }
   public resumeEffect(): void {
-    this.__sessions.forEach((s) => s.type === 'effect' && this.resume(s.id));
+    this.__sessions.forEach((s) => {
+      s.type === 'effect' && this.resume(s.id);
+    });
   }
   public resumeMusic(): void {
-    this.__sessions.forEach((s) => s.type === 'music' && this.resume(s.id));
+    this.__sessions.forEach((s) => {
+      s.type === 'music' && this.resume(s.id);
+    });
   }
   public resumeAll(): void {
-    this.__sessions.forEach((s) => this.resume(s.id));
+    this.__sessions.forEach((s) => {
+      this.resume(s.id);
+    });
   }
 
   public stop(id: number): void;
@@ -314,13 +338,19 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     this.__applyAction(arg, (session) => this.__endSession(session.id));
   }
   public stopEffect(): void {
-    this.__sessions.forEach((s) => s.type === 'effect' && this.stop(s.id));
+    this.__sessions.forEach((s) => {
+      s.type === 'effect' && this.stop(s.id);
+    });
   }
   public stopMusic(): void {
-    this.__sessions.forEach((s) => s.type === 'music' && this.stop(s.id));
+    this.__sessions.forEach((s) => {
+      s.type === 'music' && this.stop(s.id);
+    });
   }
   public stopAll(): void {
-    this.__sessions.forEach((s) => this.stop(s.id));
+    this.__sessions.forEach((s) => {
+      this.stop(s.id);
+    });
   }
 
   // protected
@@ -330,7 +360,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       [Sound.KEY_EFFECT_MUTED, false],
       [Sound.KEY_MUSIC_MUTED, false],
       [Sound.KEY_EFFECT_VOLUME, 100],
-      [Sound.KEY_MUSIC_VOLUME, 100]
+      [Sound.KEY_MUSIC_VOLUME, 100],
     ]);
 
     this.__nodeOneShot = this.__createPlayer(Sound.NODE_ONE_SHOT, true);
@@ -349,7 +379,9 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
 
     // 清除缓存节点
     if (this.__cache.length) {
-      this.__cache.forEach((c) => c.destroy());
+      this.__cache.forEach((c) => {
+        c.destroy();
+      });
       this.__cache.length = 0;
     }
 
@@ -412,7 +444,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
    * @param node 音频节点
    */
   private __putPlayer(node: Node, cache: boolean) {
-    if (node && node.isValid) {
+    if (node?.isValid) {
       // 注销事件
       node.targetOff(this);
       // 强制停止播放并回收资产
@@ -477,7 +509,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       type,
       source,
       timestamp: Now(),
-      playing: false
+      playing: false,
     };
 
     this.__sessions.set(session.id, session);
@@ -494,7 +526,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     if (session) {
       const { id, type, source } = session;
       if (type === 'one-shot-effect') {
-        // @ts-ignore
+        // @ts-expect-error
         this.cargo.free(source, `#clip-${id}`);
       } else if (type === 'music') {
         this.__putPlayer(source.node, false);

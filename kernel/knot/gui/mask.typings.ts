@@ -8,8 +8,8 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
-import { GuiViewApi } from './view.typings';
+import type { KnotApi, KnotOptions } from '../../core/knot';
+import type { GuiViewApi } from './view.typings';
 
 /** 弹窗遮罩配置 */
 export interface GuiMaskOptions extends KnotOptions {

@@ -9,8 +9,8 @@
  *******************************************/
 
 import { Knot } from '../../core/knot';
-import { CargoItem, CargoURI } from './cargo.typings';
-import { CargoRegistryApi, CargoRegistryOptions } from './registry.typings';
+import type { CargoItem, CargoURI } from './cargo.typings';
+import type { CargoRegistryApi, CargoRegistryOptions } from './registry.typings';
 import { IsValidCargoURI } from './util';
 
 /** 资产注册表结点 */
@@ -69,7 +69,7 @@ export class CargoRegistry extends Knot<CargoRegistryOptions> implements CargoRe
 
   protected _attach(): Promise<boolean> {
     const ttl = this.options.ttl ?? 0;
-    this.options.ttl = isFinite(ttl) ? ttl : 0;
+    this.options.ttl = Number.isFinite(ttl) ? ttl : 0;
 
     return Promise.resolve(true);
   }

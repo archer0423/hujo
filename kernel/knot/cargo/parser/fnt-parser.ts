@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { FntCharDef, FntConfig } from '../cargo.typings';
+import type { FntCharDef, FntConfig } from '../cargo.typings';
 
 /** 属性对正则：形如 `key=value` 或 `key="value"` */
 const RE_ATTR = /([a-zA-Z_]\w*)\s*=\s*(?:"([^"]*)"|(\S*))/g;
@@ -115,11 +115,11 @@ export function ParseFnt(content: string): FntConfig {
             x: readNum(attrs, 'x', 'char'),
             y: readNum(attrs, 'y', 'char'),
             width: readNum(attrs, 'width', 'char'),
-            height: readNum(attrs, 'height', 'char')
+            height: readNum(attrs, 'height', 'char'),
           },
           xOffset: readNum(attrs, 'xoffset', 'char'),
           yOffset: readNum(attrs, 'yoffset', 'char'),
-          xAdvance: readNum(attrs, 'xadvance', 'char')
+          xAdvance: readNum(attrs, 'xadvance', 'char'),
         };
         break;
       }

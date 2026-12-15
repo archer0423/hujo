@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
 
 /** 原生事件监听器 */
 export type NativeEventListener = (data?: NativeRawData) => void;
@@ -18,11 +18,7 @@ export type NativeDataType = 'boolean' | 'int' | 'float' | 'string' | 'object';
 
 /** 原生传递数据 */
 export type NativeRawData =
-  | boolean
-  | number
-  | string
-  | { [key: string]: NativeRawData }
-  | NativeRawData[];
+  boolean | number | string | { [key: string]: NativeRawData } | NativeRawData[];
 
 /** 原生信道结点接口 */
 export interface NativeApi extends KnotApi<KnotOptions> {

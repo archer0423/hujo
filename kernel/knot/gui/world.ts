@@ -9,9 +9,10 @@
  *******************************************/
 
 import { GuiLayerApsect } from './aspect';
-import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiViewApi } from './view.typings';
-import { GuiWorldApi, GuiWorldOptions } from './world.typings';
+import type { CargoGuiURI } from './gui.typings';
+import { GuiLayer } from './gui.typings';
+import type { GuiViewApi } from './view.typings';
+import type { GuiWorldApi, GuiWorldOptions } from './world.typings';
 
 /** 世界层结点 */
 export class GuiWorld extends GuiLayerApsect<GuiWorldOptions> implements GuiWorldApi {
@@ -25,11 +26,11 @@ export class GuiWorld extends GuiLayerApsect<GuiWorldOptions> implements GuiWorl
     return GuiLayer.World;
   }
 
-  public override async preOpen(uri: CargoGuiURI): Promise<boolean> {
+  public override async preOpen(_uri: CargoGuiURI): Promise<boolean> {
     return Promise.resolve(true);
   }
 
-  public override async preClose(view: GuiViewApi): Promise<boolean> {
+  public override async preClose(_view: GuiViewApi): Promise<boolean> {
     return Promise.resolve(true);
   }
 

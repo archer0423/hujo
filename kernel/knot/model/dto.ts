@@ -8,6 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
+import type { Dict } from '../../skill/dict';
 import { ClearProperties } from '../../skill/dict';
 import { RunSync } from '../../skill/might';
 
@@ -15,7 +16,7 @@ import { RunSync } from '../../skill/might';
 type Listener = (newV: any, oldV: any) => void;
 
 /** 数据模型 */
-export abstract class DTO<D extends object = {}> {
+export abstract class DTO<D extends object = object> {
   // public
 
   /** 标识（消息号） */
@@ -51,7 +52,7 @@ export abstract class DTO<D extends object = {}> {
    * @param once 是否一次性
    */
   public on(property: string, listener: Listener, once: boolean = false): void {
-    if (typeof (<any>this)[property] !== undefined) {
+    if (typeof (<Dict>this)[property] !== 'undefined') {
       if (this.__listeners.has(property)) {
         this.__listeners.get(property)!.add(listener);
       } else {
@@ -91,7 +92,7 @@ export abstract class DTO<D extends object = {}> {
    * @returns
    */
   protected _isPropertyDirty(property: string) {
-    return !!this.__dirtyFlags[property];
+    return this.__dirtyFlags[property];
   }
 
   /**

@@ -8,18 +8,19 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Constructor, Node } from 'cc';
+import type { Constructor, Node } from 'cc';
 
 import { ioc } from '../../core/ioc';
-import { journal, JournalLogger } from '../../core/journal';
+import type { JournalLogger } from '../../core/journal';
+import { journal } from '../../core/journal';
 import { QuickBindClick, QuickUnbindAllClick } from '../../skill/click';
 import { QuickBindHold, QuickUnbindAllHold } from '../../skill/hold';
 import { QuickBindHover, QuickUnbindAllHover } from '../../skill/hover';
 import { BuildSchema } from '../../skill/nood';
 import { QuickBindPress, QuickUnbindAllPress } from '../../skill/press';
 import { Gui } from './gui';
-import { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
-import { GuiViewApi, OneClick, OneHold, OneHover, OnePress } from './view.typings';
+import type { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
+import type { GuiViewApi, OneClick, OneHold, OneHover, OnePress } from './view.typings';
 
 /**
  * Presenter (MVP:P)
@@ -104,7 +105,7 @@ export abstract class GuiPresenter<V extends GuiViewApi> {
  * @tip 视图打开流程: `setup` > `_init` > `_prepare` > `onEnterBegan` > `onEnterEnded` -> `open`
  * @tip 视图关闭流程: `close` > `onExitBegan` > `onExitEnded` > `_deinit`
  */
-export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
+export abstract class GuiView<S extends GuiSchema = GuiSchema> implements GuiViewApi {
   // public
   declare public readonly uri: CargoGuiURI;
   declare public readonly root: Node;
@@ -115,7 +116,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   public constructor(
     node: Node,
     struct: GuiStructSchema,
-    presenter: Constructor<GuiPresenter<GuiView>>
+    presenter: Constructor<GuiPresenter<GuiView>>,
   ) {
     this.root = node;
     this.__struct = struct;
@@ -135,13 +136,13 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         clicker: presenter._onClick,
         thisPtr: presenter,
         args: [code],
-        ...options
+        ...options,
       });
     });
   }
 
   public unbindClick(...items: OneClick[0][]) {
-    items.forEach((btn) => QuickUnbindAllClick(btn));
+    items.forEach(QuickUnbindAllClick);
   }
 
   public bindPress(...items: OnePress[]) {
@@ -153,13 +154,13 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         press: presenter._onPress,
         thisPtr: presenter,
         args: [code],
-        ...options
+        ...options,
       });
     });
   }
 
   public unbindPress(...items: OnePress[0][]) {
-    items.forEach((btn) => QuickUnbindAllPress(btn));
+    items.forEach(QuickUnbindAllPress);
   }
 
   public bindHold(...items: OneHold[]) {
@@ -171,13 +172,13 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         holder: presenter._onHold,
         thisPtr: presenter,
         args: [code],
-        ...options
+        ...options,
       });
     });
   }
 
   public unbindHold(...items: OneHold[0][]) {
-    items.forEach((btn) => QuickUnbindAllHold(btn));
+    items.forEach(QuickUnbindAllHold);
   }
 
   public bindHover(...items: OneHover[]) {
@@ -187,13 +188,13 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
         alias: code,
         hover: presenter._onHover,
         thisPtr: presenter,
-        args: [code]
+        args: [code],
       });
     });
   }
 
   public unbindHover(...items: OneHover[0][]) {
-    items.forEach((btn) => QuickUnbindAllHover(btn));
+    items.forEach(QuickUnbindAllHover);
   }
 
   public setup(): void {
@@ -221,22 +222,22 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   }
 
   public async onEnterBegan(): Promise<void> {
-    // @ts-ignore
+    // @ts-expect-error
     this._presenter?._doEnter();
   }
 
   public async onEnterEnded(): Promise<void> {
-    // @ts-ignore
+    // @ts-expect-error
     this._presenter?._didEnter();
   }
 
   public async onExitBegan(): Promise<void> {
-    // @ts-ignore
+    // @ts-expect-error
     this._presenter?._doExit();
   }
 
   public async onExitEnded(): Promise<void> {
-    // @ts-ignore
+    // @ts-expect-error
     this._presenter?._didExit();
   }
 

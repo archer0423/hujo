@@ -10,13 +10,13 @@
 
 import { Button, Node, Tween, tween } from 'cc';
 
-import { Click } from './click';
+import type { Click } from './click';
 import { QuickInvoke } from './invoker';
 
 /** 按下节点接口 */
 interface PressNode extends Node {
-  __press_unbinder__?: Function;
-  __press_items__?: Map<string, Function>;
+  __press_unbinder__?: () => void;
+  __press_items__?: Map<string, () => void>;
 }
 
 /** 按下配置 */
@@ -38,7 +38,7 @@ export interface PressOptions {
   /** 前置校验 */
   validate?: () => boolean;
   /** 前置校验失败回调 */
-  onValidationFail?: Function;
+  onValidationFail?: () => void;
 }
 
 /**
@@ -56,7 +56,7 @@ export function QuickBindPress(node: Button | Node, options: PressOptions) {
   const items = (target.__press_items__ ??= new Map());
   const scaleF = target.getScale();
   const scaleT = target.getScale().multiplyScalar(zoom);
-  const onStart = function () {
+  const onStart = () => {
     Tween.stopAllByTag(0xfe, target);
     tween(target)
       .tag(0xfe)
@@ -64,11 +64,11 @@ export function QuickBindPress(node: Button | Node, options: PressOptions) {
       .to(duration, { scale: scaleT }, { easing: 'smooth' })
       .start();
   };
-  const onCancel = function () {
+  const onCancel = () => {
     Tween.stopAllByTag(0xfd);
     tween(target).tag(0xfd).to(duration, { scale: scaleF }, { easing: 'smooth' }).start();
   };
-  const onEnded = function () {
+  const onEnded = () => {
     // 执行动画
     Tween.stopAllByTag(0xfd);
     tween(target).tag(0xfd).to(duration, { scale: scaleF }, { easing: 'smooth' }).start();
@@ -99,7 +99,7 @@ export function QuickBindPress(node: Button | Node, options: PressOptions) {
   target.on(Node.EventType.TOUCH_END, onEnded);
 
   if (!target.__press_unbinder__) {
-    const unbinder = (target.__press_unbinder__ = function () {
+    const unbinder = (target.__press_unbinder__ = () => {
       delete target.__press_unbinder__;
       QuickUnbindAllPress(node);
     });

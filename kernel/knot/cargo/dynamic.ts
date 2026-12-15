@@ -12,10 +12,11 @@ import { assetManager } from 'cc';
 
 import { Knot } from '../../core/knot';
 import { Split } from '../../skill/list';
-import { CargoApi } from './cargo';
-import { CargoDynamicURI, CargoLoadItem, CargoLoadState } from './cargo.typings';
-import { CargoDynamicApi, CargoDynamicOptions } from './dynamic.typings';
-import { CargoRegistryApi } from './registry.typings';
+import type { CargoApi } from './cargo';
+import type { CargoDynamicURI, CargoLoadItem } from './cargo.typings';
+import { CargoLoadState } from './cargo.typings';
+import type { CargoDynamicApi, CargoDynamicOptions } from './dynamic.typings';
+import type { CargoRegistryApi } from './registry.typings';
 import { GetCargoFactory, IsValidCargoURI, ParseCargoURI } from './util';
 
 /**
@@ -57,7 +58,7 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
       aborted: 0,
       loaded: 0,
       error: 0,
-      total: 0
+      total: 0,
     };
     for (const [, req] of this.__requests) {
       stats.total++;
@@ -103,7 +104,7 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
         if (item.state === CargoLoadState.Loading) {
           aborted = true;
         }
-      }
+      },
     };
     item.promise = new Promise<void>((resolve) => {
       this.__load(uri).then((loaded) => {
@@ -123,7 +124,7 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
     });
     this.__requests.set(uri, item);
 
-    return item.promise!;
+    return item.promise;
   }
 
   public async loadBatch(items: CargoDynamicURI[], parallels?: number): Promise<void> {
@@ -158,7 +159,9 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
   }
 
   protected _detach(): Promise<boolean> {
-    this.__requests.forEach((r) => r.abort());
+    this.__requests.forEach((r) => {
+      r.abort();
+    });
     this.__requests.clear();
     return Promise.resolve(true);
   }
@@ -181,8 +184,8 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
       }
 
       const [bun, path, type] = ParseCargoURI(uri);
-      assetManager.loadBundle(bun, (err, bundle) => {
-        if (err) {
+      assetManager.loadBundle(bun, (e1, bundle) => {
+        if (e1) {
           this.logger.error(`资源包不存在 >>> ${bun}`);
           return resolve(false);
         }
@@ -194,16 +197,16 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
 
         let url = path;
         if (type === 'sprite-frame') {
-          url = path + '/spriteFrame';
+          url = `${path}/spriteFrame`;
         } else if (type === 'texture') {
-          url = path + '/texture';
+          url = `${path}/texture`;
         }
-        bundle.load(url, (err, asset) => {
-          if (err) {
+        bundle.load(url, (e2, asset) => {
+          if (e2) {
             this.logger.error(`资源加载失败 >>> ${uri}`);
             return resolve(false);
           } else {
-            this.cargo.set(uri, asset!);
+            this.cargo.set(uri, asset);
             return resolve(true);
           }
         });

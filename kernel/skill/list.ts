@@ -77,14 +77,20 @@ export function Compose<I, F extends (i: I) => I>(...fns: F[]): (i: I) => I {
 export function Each<ItemType>(
   arr: ItemType[],
   visit: (v: ItemType, i?: number, l?: ItemType[]) => void,
-  reverse: boolean = false
+  reverse: boolean = false,
 ): void {
   const len = arr.length;
-  if (len == 0) return;
+  if (len === 0) {
+    return;
+  }
   if (reverse) {
-    for (let i = len - 1; i >= 0; i--) visit(arr[i], i, arr);
+    for (let i = len - 1; i >= 0; i--) {
+      visit(arr[i], i, arr);
+    }
   } else {
-    for (let i = 0; i < len; i++) visit(arr[i], i, arr);
+    for (let i = 0; i < len; i++) {
+      visit(arr[i], i, arr);
+    }
   }
 }
 
@@ -98,14 +104,24 @@ export function Each<ItemType>(
 export function EachUntil<ItemType>(
   arr: ItemType[],
   visit: (v: ItemType, i?: number, l?: ItemType[]) => boolean,
-  reverse: boolean = false
+  reverse: boolean = false,
 ): void {
   const len = arr.length;
-  if (len == 0) return;
+  if (len === 0) {
+    return;
+  }
   if (reverse) {
-    for (let i = len - 1; i >= 0; i--) if (visit(arr[i], i, arr) === true) break;
+    for (let i = len - 1; i >= 0; i--) {
+      if (visit(arr[i], i, arr)) {
+        break;
+      }
+    }
   } else {
-    for (let i = 0; i < len; i++) if (visit(arr[i], i, arr) === true) break;
+    for (let i = 0; i < len; i++) {
+      if (visit(arr[i], i, arr)) {
+        break;
+      }
+    }
   }
 }
 
@@ -146,7 +162,7 @@ export function KeepLeast(arr: number[], count: number, input: number): number[]
       }
     }
   }
-  return arr.sort((a, b) => a - b).slice(0, count);
+  return arr.toSorted((a, b) => a - b).slice(0, count);
 }
 
 /**
@@ -170,7 +186,7 @@ export function PickIndices(
   arr: unknown[],
   target: unknown,
   match: (a: unknown, b: unknown) => boolean,
-  sequence?: boolean
+  sequence?: boolean,
 ): number[] {
   const ret: number[] = [];
   arr.forEach((v, i) => {
@@ -197,7 +213,7 @@ export function PickValues(
   arr: unknown[],
   target: unknown,
   match: (a: unknown, b: unknown) => boolean,
-  sequence?: boolean
+  sequence?: boolean,
 ): unknown[] {
   const ret: unknown[] = [];
   arr.forEach((v) => {
@@ -221,7 +237,7 @@ export function PickValues(
 export function RemoveBatch(
   arr: unknown[],
   count: number,
-  before?: (item: unknown) => unknown
+  before?: (item: unknown) => unknown,
 ): void {
   for (let i = arr.length - 1; i >= 0; i--) {
     if (--count < 0) {
@@ -261,23 +277,27 @@ export function RemoveDuplicates(arr: unknown[]): unknown[] {
 export function RemoveIf<ItemType>(
   arr: ItemType[],
   match: (v: ItemType, i?: number, l?: ItemType[]) => boolean,
-  reverse?: boolean
+  reverse?: boolean,
 ): void {
   let l = arr.length;
-  if (l == 0) return;
+  if (l === 0) {
+    return;
+  }
   reverse ??= false;
   if (reverse) {
-    for (let i = l - 1; i >= 0; i--)
-      if (match(arr[i], i, arr) === true) {
+    for (let i = l - 1; i >= 0; i--) {
+      if (match(arr[i], i, arr)) {
         arr.splice(i, 1);
       }
+    }
   } else {
-    for (let i = 0; i < l; i++)
-      if (match(arr[i], i, arr) === true) {
+    for (let i = 0; i < l; i++) {
+      if (match(arr[i], i, arr)) {
         arr.splice(i, 1);
         i--;
         l--;
       }
+    }
   }
 }
 
@@ -291,7 +311,7 @@ export function RemoveIndices(arr: unknown[], indices: number[]): unknown[] {
   // 过滤越界与重复索引后按降序删除，避免删除位移影响后续索引
   SortIn(
     indices.filter((i, k, a) => i >= 0 && i < arr.length && a.indexOf(i) === k),
-    false
+    false,
   ).forEach((i) => {
     arr.splice(i, 1);
   });
@@ -318,7 +338,7 @@ export function RemoveOne(arr: unknown[], val: unknown, reverse: boolean = false
  * @returns 排序后的数组
  */
 export function SortIn(arr: number[], ascending: boolean = true): number[] {
-  return arr.sort((a, b) => (ascending ? a - b : b - a));
+  return arr.toSorted((a, b) => (ascending ? a - b : b - a));
 }
 
 /**
@@ -332,9 +352,9 @@ export function SortIn(arr: number[], ascending: boolean = true): number[] {
 export function SortBy(
   arr: Record<string, number>[],
   field: string,
-  ascending: boolean = true
-): Record<string, number | unknown>[] {
-  return arr.sort((a, b) => (ascending ? a[field] - b[field] : b[field] - a[field]));
+  ascending: boolean = true,
+): Record<string, number>[] {
+  return arr.toSorted((a, b) => (ascending ? a[field] - b[field] : b[field] - a[field]));
 }
 
 /**

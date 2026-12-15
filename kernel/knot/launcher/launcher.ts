@@ -8,27 +8,17 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import {
-  director,
-  game,
-  sys,
-  Camera,
-  Canvas,
-  Director,
-  Game,
-  Layers,
-  Node,
-  Scene,
-  Widget
-} from 'cc';
+import type { Scene } from 'cc';
+import { Camera, Canvas, Director, director, Game, game, Layers, Node, sys, Widget } from 'cc';
 
 import { Knot } from '../../core/knot';
 import { Now } from '../../skill/datetime';
 import { EachProperties, Override } from '../../skill/dict';
 import { MISC } from '../../skill/env';
 import { GetQueryString } from '../../skill/web';
-import { AffairApi } from '../affair/affair.typings';
-import { Build, LanguageType, LauncherApi, LauncherOptions } from './launcher.typings';
+import type { AffairApi } from '../affair/affair.typings';
+import type { LanguageType, LauncherApi, LauncherOptions } from './launcher.typings';
+import { Build } from './launcher.typings';
 
 // implements
 
@@ -36,7 +26,7 @@ import { Build, LanguageType, LauncherApi, LauncherOptions } from './launcher.ty
 const LAUNCHER_URL_OVERRIDABLE_KEYS: string[] = ['workspace'];
 
 /** 保留键（扩展白名单也拒绝注入，防止 URL 伪装构建版本等核心语义） */
-const LAUNCHER_RESERVED_KEYS: string[] = ['app', 'version', 'build', 'language'];
+const LAUNCHER_RESERVED_KEYS: string[] = new Set(['app', 'version', 'build', 'language']);
 
 /**
  * 启动器结点
@@ -53,7 +43,7 @@ export class Launcher extends Knot<LauncherOptions> implements LauncherApi {
     /** 应用低内存告警 */
     LOW_MEMORY: 'app@low-memory',
     /** 场景启动 */
-    STAGE_READY: 'app@stage-ready'
+    STAGE_READY: 'app@stage-ready',
   } as const;
 
   // public
@@ -129,25 +119,31 @@ export class Launcher extends Knot<LauncherOptions> implements LauncherApi {
     // Override 为原地合并：在副本上操作避免变异调用方对象；返回值必须接住，
     // 否则 cfg=null 时兜底写在临时对象上，后续 cfg.Build 读取仍然崩溃
     const options = Override(
-      { ...(this.options ?? {}) },
+      { ...this.options },
       {
         App: 'hujo',
         Version: '1.0.0',
         Build: Build.Dev,
         Language: [sys.Language.CHINESE, sys.Language.ENGLISH],
-        Workspace: 'default'
-      }
+        Workspace: 'default',
+      },
     ) as LauncherOptions;
 
     const { build, allowedUrlKeys } = options;
 
     if (MISC.BROWSER && (build === Build.Dev || build === Build.Alpha)) {
       const qs = GetQueryString();
-      const whitelist = [...LAUNCHER_URL_OVERRIDABLE_KEYS, ...(allowedUrlKeys ?? [])];
+      const whitelist = new Set([...LAUNCHER_URL_OVERRIDABLE_KEYS, ...(allowedUrlKeys ?? [])]);
       EachProperties(qs, (key, value) => {
-        if (key === '__proto__' || key === 'constructor' || key === 'prototype') return; // 危险键拒绝注入
-        if (LAUNCHER_RESERVED_KEYS.includes(key)) return; // 保留键拒绝注入
-        if (!whitelist.includes(key)) return; // 白名单外的键拒绝注入
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+          return;
+        } // 危险键拒绝注入
+        if (LAUNCHER_RESERVED_KEYS.has(key)) {
+          return;
+        } // 保留键拒绝注入
+        if (!whitelist.has(key)) {
+          return;
+        } // 白名单外的键拒绝注入
         this.options[key] = decodeURIComponent(value);
       });
     }

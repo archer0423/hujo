@@ -9,7 +9,7 @@
  *******************************************/
 
 import { QuickInvoke } from './invoker';
-import { StatefulWrapper } from './stateful';
+import type { StatefulWrapper } from './stateful';
 
 /** 标签页配置 */
 export interface TabbedOptions {

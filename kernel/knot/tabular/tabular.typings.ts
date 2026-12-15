@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { KnotApi, KnotOptions } from '../../core/knot';
+import type { KnotApi, KnotOptions } from '../../core/knot';
 
 /**
  * 表结构（列表|字典）
@@ -53,9 +53,7 @@ export interface TabularApi extends KnotApi<TabularOptions> {
 }
 
 /** 域解析器 */
-export interface FieldParser<T = unknown> {
-  (input: string, ...args: unknown[]): T;
-}
+export type FieldParser<T = unknown> = (input: string, ...args: unknown[]) => T;
 
 /** 数值对 */
 export interface CountPair {
