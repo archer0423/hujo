@@ -10,7 +10,7 @@
     "esModuleInterop": true,
     "stripInternal": true,
     "noImplicitOverride": true,
-    "lib": ["ES2020", "DOM"],
+    "lib": ["ES2023", "DOM"],
     "types": ["@cocos/creator-types/engine", "@cocos/creator-types/editor"]
   },
   "exclude": ["node_modules", "dist", "build"]
