@@ -12,14 +12,15 @@ import type { Node, Prefab, Sprite, SpriteAtlas } from 'cc';
 import { Asset, assetManager, instantiate } from 'cc';
 
 import type { KnotApi, KnotOptions } from '../../core/knot';
-import { Knot } from '../../core/knot';
-import { Now } from '../../skill/datetime';
-import { Split } from '../../skill/list';
 import type { CargoGuiURI } from '../gui/gui.typings';
 import type { CargoDigest, CargoDynamicURI, CargoRemoteURI, CargoURI } from './cargo.typings';
 import type { CargoDynamicApi } from './dynamic.typings';
 import type { CargoRegistryApi } from './registry.typings';
 import type { CargoRemoteApi } from './remote.typings';
+import type { Dict } from '../../skill/dict';
+import { Knot } from '../../core/knot';
+import { Now } from '../../skill/datetime';
+import { Split } from '../../skill/list';
 import { ParseCargoURI } from './util';
 
 /** 资产管理配置 */
