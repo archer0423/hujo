@@ -26,7 +26,7 @@ import { Build } from './launcher.typings';
 const LAUNCHER_URL_OVERRIDABLE_KEYS: string[] = ['workspace'];
 
 /** 保留键（扩展白名单也拒绝注入，防止 URL 伪装构建版本等核心语义） */
-const LAUNCHER_RESERVED_KEYS: string[] = new Set(['app', 'version', 'build', 'language']);
+const LAUNCHER_RESERVED_KEYS = new Set(['app', 'version', 'build', 'language']);
 
 /**
  * 启动器结点
