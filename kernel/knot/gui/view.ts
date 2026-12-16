@@ -8,19 +8,19 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import type { Constructor, Node } from 'cc';
+import { type Constructor, Node } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import type { JournalLogger } from '../../core/journal';
 import { journal } from '../../core/journal';
 import { QuickBindClick, QuickUnbindAllClick } from '../../skill/click';
 import { QuickBindHold, QuickUnbindAllHold } from '../../skill/hold';
-import { QuickBindHover, QuickUnbindAllHover } from '../../skill/hover';
 import { BuildSchema } from '../../skill/nood';
 import { QuickBindPress, QuickUnbindAllPress } from '../../skill/press';
 import { Gui } from './gui';
 import type { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
 import type { GuiViewApi, OneClick, OneHold, OneHover, OnePress } from './view.typings';
+import { Hovering } from '../hovering/hovering';
 
 /**
  * Presenter (MVP:P)
@@ -182,19 +182,23 @@ export abstract class GuiView<S extends GuiSchema = GuiSchema> implements GuiVie
   }
 
   public bindHover(...items: OneHover[]) {
+    const hovering = ioc.resolve(Hovering);
     const presenter = this._presenter as unknown as { _onHover: GuiPresenter<GuiView>['_onHover'] };
     items.forEach(([btn, code]) => {
-      QuickBindHover(btn, {
+      const target = btn instanceof Node ? btn : btn.node;
+      hovering.addTarget(target, {
         alias: code,
-        hover: presenter._onHover,
+        onHover: presenter._onHover,
         thisPtr: presenter,
-        args: [code],
       });
     });
   }
 
   public unbindHover(...items: OneHover[0][]) {
-    items.forEach(QuickUnbindAllHover);
+    const hovering = ioc.resolve(Hovering);
+    items.forEach((btn) => {
+      hovering.removeTarget(btn instanceof Node ? btn : btn.node);
+    });
   }
 
   public setup(): void {

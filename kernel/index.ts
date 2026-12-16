@@ -40,6 +40,8 @@ export * from './knot/cargo/registry';
 export * from './knot/cargo/registry.typings';
 export * from './knot/cargo/remote';
 export * from './knot/cargo/remote.typings';
+export * from './knot/hovering/hovering';
+export * from './knot/hovering/hovering.typings';
 export * from './knot/gui/alert';
 export * from './knot/gui/alert.typings';
 export * from './knot/gui/aspect';
