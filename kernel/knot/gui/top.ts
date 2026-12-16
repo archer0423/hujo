@@ -39,15 +39,15 @@ export class GuiTop extends GuiLayerApsect<GuiTopOptions> implements GuiTopApi {
     if (this.__quickTouchInterception !== v) {
       this.__quickTouchInterception = v;
       if (v) {
-        this._root.on(Node.EventType.TOUCH_START, this.__onTouchCapture, this, true);
-        this._root.on(Node.EventType.TOUCH_MOVE, this.__onTouchCapture, this, true);
-        this._root.on(Node.EventType.TOUCH_CANCEL, this.__onTouchCapture, this, true);
-        this._root.on(Node.EventType.TOUCH_END, this.__onTouchCapture, this, true);
+        this.root.on(Node.EventType.TOUCH_START, this.__onTouchCapture, this, true);
+        this.root.on(Node.EventType.TOUCH_MOVE, this.__onTouchCapture, this, true);
+        this.root.on(Node.EventType.TOUCH_CANCEL, this.__onTouchCapture, this, true);
+        this.root.on(Node.EventType.TOUCH_END, this.__onTouchCapture, this, true);
       } else {
-        this._root.off(Node.EventType.TOUCH_START, this.__onTouchCapture, this, true);
-        this._root.off(Node.EventType.TOUCH_MOVE, this.__onTouchCapture, this, true);
-        this._root.off(Node.EventType.TOUCH_CANCEL, this.__onTouchCapture, this, true);
-        this._root.off(Node.EventType.TOUCH_END, this.__onTouchCapture, this, true);
+        this.root.off(Node.EventType.TOUCH_START, this.__onTouchCapture, this, true);
+        this.root.off(Node.EventType.TOUCH_MOVE, this.__onTouchCapture, this, true);
+        this.root.off(Node.EventType.TOUCH_CANCEL, this.__onTouchCapture, this, true);
+        this.root.off(Node.EventType.TOUCH_END, this.__onTouchCapture, this, true);
       }
     }
   }
@@ -86,8 +86,8 @@ export class GuiTop extends GuiLayerApsect<GuiTopOptions> implements GuiTopApi {
   }
 
   protected override _onDidAttach(): void {
-    const wid = this._root.addComponent(Widget);
-    wid.target = this._root.parent;
+    const wid = this.root.addComponent(Widget);
+    wid.target = this.root.parent;
     wid.left = wid.top = wid.right = wid.bottom = 0;
     wid.isAlignLeft = wid.isAlignTop = wid.isAlignBottom = wid.isAlignRight = true;
     wid.alignMode = Widget.AlignMode.ON_WINDOW_RESIZE;

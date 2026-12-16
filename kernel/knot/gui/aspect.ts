@@ -74,7 +74,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
     SetProperty(view, 'id', id);
     SetProperty(view, '_args', args);
     this._openList.set(id, view);
-    this._root.addChild(view.root);
+    this.root.addChild(view.root);
     this.gui.refreshMask();
     view.setup();
     await this._onDidOpenBegan(view);
@@ -105,7 +105,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
   // protected
 
   /** 视图根节点 */
-  protected _root!: Node;
+  public root!: Node;
 
   /** 已打开视图列表 */
   protected _openList: Map<number, GuiViewApi>;
@@ -114,7 +114,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
     const root = new Node(this.trait);
     root.layer = Layers.BitMask.UI_2D;
     root.addComponent(UITransform);
-    this._root = root;
+    this.root = root;
     this.launcher.stage.addChild(root);
 
     this._onDidAttach();
@@ -125,7 +125,7 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
   protected async _detach(): Promise<boolean> {
     await this.closeAll();
     this._onDidDetach();
-    this._root.destroy();
+    this.root.destroy();
     return Promise.resolve(true);
   }
 

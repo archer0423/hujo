@@ -65,8 +65,8 @@ export class GuiPopup extends GuiLayerApsect<GuiPopupOptions> implements GuiPopu
   // protected
 
   protected override _onDidAttach(): void {
-    const wid = this._root.addComponent(Widget);
-    wid.target = this._root.parent;
+    const wid = this.root.addComponent(Widget);
+    wid.target = this.root.parent;
     wid.left = wid.top = wid.right = wid.bottom = 0;
     wid.isAlignLeft = wid.isAlignTop = wid.isAlignBottom = wid.isAlignRight = true;
     wid.alignMode = Widget.AlignMode.ON_WINDOW_RESIZE;

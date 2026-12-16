@@ -8,12 +8,15 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
+import type { Node } from 'cc';
 import type { KnotApi, KnotOptions } from '../../core/knot';
 import type { CargoGuiURI, GuiLayer } from './gui.typings';
 import type { GuiViewApi } from './view.typings';
 
 /** 视图层切片接口 */
 export interface GuiApsectApi<Options extends KnotOptions> extends KnotApi<Options> {
+  /** 根节点 */
+  root: Node;
   /** 指定资产标识的视图是否已打开 */
   isOpen(uri: CargoGuiURI): boolean;
   /**
