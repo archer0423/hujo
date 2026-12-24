@@ -163,8 +163,16 @@ export class Launcher extends Knot<LauncherOptions> implements LauncherApi {
     this.options = options;
 
     return new Promise<boolean>((resolve) => {
-      director.once(Director.EVENT_BEFORE_SCENE_LAUNCH, this.__onSceneLaunch, this);
-      director.once(Director.EVENT_BEFORE_SCENE_LAUNCH, resolve, this);
+      const onLaunch = () => {
+        this.__onSceneLaunch(director.getScene()!);
+        resolve(true);
+      };
+      if (director.getScene()) {
+        onLaunch();
+      } else {
+        director.once(Director.EVENT_BEFORE_SCENE_LAUNCH, this.__onSceneLaunch, this);
+        director.once(Director.EVENT_BEFORE_SCENE_LAUNCH, onLaunch, this);
+      }
       game.on(Game.EVENT_SHOW, this.__internalResume, this);
       game.on(Game.EVENT_HIDE, this.__internalPause, this);
       game.on(Game.EVENT_CLOSE, this.__internalClose, this);
