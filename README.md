@@ -218,7 +218,7 @@ hujo/
 │  │  ├─ spider/     # 运行时数据监视器
 │  │  ├─ tabular/    # 配置表
 │  │  └─ timer/      # 时钟与闹钟
-│  ├─ muscle/        # 预留：游戏层基类（当前为空）
+│  ├─ muscle/        # 游戏层基类：虚拟列表、树、表格
 │  ├─ skill/         # 无状态工具函数
 │  └─ index.ts       # 汇总导出
 ├─ package.json      # Cocos Creator 扩展包声明
@@ -254,7 +254,7 @@ hujo/
 | `pool`     | `Pool`          | 命名对象池、预热、安全水位、同帧延迟回收             | -                               |
 | `sentry`   | `Sentry`        | JS / Promise / Native 错误捕获                       | `access`                        |
 | `sound`    | `Sound`         | 音效、音乐、一次性音效、音量持久化                   | `archive`、`launcher`、`cargo`  |
-| `spider`   | `Spider`        | Cocos 运行时数据面板（仅浏览器）                     | -                               |
+| `spider`   | `Spider`        | Cocos 运行时数据面板（依赖调试面板实例，原生自动降级） | -                               |
 | `tabular`  | `Tabular`       | List / Dict 配置表解析与查询                         | -                               |
 | `timer`    | `Timer`         | 时钟、延迟、循环、每帧、频次闹钟                     | -                               |
 
@@ -474,6 +474,7 @@ console.log(app.i18n.translate('welcome', 'hujo'));
 const click = 'resources@audio/click#audio';
 
 app.sound.register({ uri: click, type: 'effect' });
+// 资产加载失败时 reject，调用方需 catch
 await app.sound.play(click);
 
 app.sound.effectMuted = true;
@@ -544,14 +545,14 @@ npx -p typescript tsc --noEmit
 - 无独立构建产物，源码由 Cocos Creator 编译。
 - `tsconfig.json` 面向编辑器类型（`@cocos/creator-types`），开启 `strict`、`noImplicitOverride`。
 - `.meta` 文件由 Cocos Creator 生成，已加入 `.gitignore`。
-- `muscle/` 为预留层，目前只有空的基类文件。
+- `muscle/` 提供游戏层基类：`Muscle` 基类与 `virtual/` 下的虚拟列表、树、表格（`list-view`、`tree-view`、`table-view` 等）。
 
 ### 项目状态
 
 - 版本 `1.0.0`，API 仍可能调整。
 - 当前没有单元测试与自动化构建流程。
 - GUI 依赖链较长，接入时请确保依赖结点全部注册。
-- `Spider` 仅在浏览器环境可用。
+- `Spider` 依赖 Cocos 调试面板实例（编辑器/预览环境注入到全局 `spider`），原生构建无此实例时自动降级。
 - `Launcher` 遵循单场景架构：`scene / root / mnt / canvas / cameraUi / stage` 只在首个场景启动时装配一次。
 
 ---
