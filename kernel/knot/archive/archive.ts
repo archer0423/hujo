@@ -39,6 +39,8 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     public readonly app: string,
     private readonly __serialize: ArchiveOptions['serialize'],
     private readonly __deserialize: ArchiveOptions['deserialize'],
+    private readonly __encrypt: ArchiveOptions['encrypt'],
+    private readonly __decrypt: ArchiveOptions['decrypt']
   ) {
     this.__fields = new Map();
     this.__dirtyFields = new Set();
@@ -203,6 +205,9 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     let ret = defalut;
     let val = sys.localStorage.getItem(key);
     if (typeof val === 'string') {
+      if (this.__decrypt) {
+        val = this.__decrypt(val);
+      }
       if (this.__deserialize) {
         val = this.__deserialize(val);
       }
@@ -224,8 +229,8 @@ export class ArchiveDocument implements ArchiveDocumentApi {
             break;
         }
       }
-      this.__fields.set(trait, ret);
     }
+    this.__fields.set(trait, ret);
   }
 
   /**
@@ -240,6 +245,9 @@ export class ArchiveDocument implements ArchiveDocumentApi {
       let ret = `${val}@${type}`;
       if (this.__serialize) {
         ret = this.__serialize(ret);
+      }
+      if (this.__encrypt) {
+        ret = this.__encrypt(ret);
       }
       sys.localStorage.setItem(key, ret);
       this.__dirtyFields.delete(trait);
@@ -305,6 +313,8 @@ export class Archive extends Knot<ArchiveOptions> implements ArchiveApi {
       this.options.app,
       this.options.serialize,
       this.options.deserialize,
+      this.options.encrypt,
+      this.options.decrypt
     );
     document.install(fields);
     this.__documents.set(doc, document);

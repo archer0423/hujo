@@ -86,6 +86,10 @@ export interface ArchiveOptions extends KnotOptions {
   serialize?: (text: string) => string;
   /** 反序列化 */
   deserialize?: (text: string) => string;
+  /** 加密 */
+  encrypt?: (text: string) => string;
+  /** 解密 */
+  decrypt?: (text: string) => string;
   /** 自动保存时间间隔（默认 30 秒） */
   autoSaveInterval?: number;
 }
