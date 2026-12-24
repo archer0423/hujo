@@ -40,7 +40,7 @@ export function BoolParser(input: string): boolean {
  */
 export function IntegerParser(input: string) {
   const ret = parseInt(input, 10);
-  return Number.isFinite(ret) ? 0 : ret;
+  return Number.isFinite(ret) ? ret : 0;
 }
 
 /**
@@ -53,7 +53,7 @@ export function IntegerParser(input: string) {
  */
 export function NumberParser(input: string, scalar: number = 1) {
   const ret = parseInt(input, 10);
-  return (Number.isFinite(ret) ? 0 : ret) / Math.max(1, scalar | 0);
+  return (Number.isFinite(ret) ? ret : 0) / Math.max(1, scalar | 0);
 }
 
 /**
