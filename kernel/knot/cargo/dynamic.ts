@@ -168,8 +168,8 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
                 resolve();
               });
             });
-          }),
-      ),
+          })
+      )
     );
   }
 

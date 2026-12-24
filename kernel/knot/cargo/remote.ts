@@ -359,7 +359,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
           } else {
             resolve([undefined, tex[1] ?? plist[1]]);
           }
-        },
+        }
       );
     });
   }
@@ -380,7 +380,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
           } else {
             resolve([undefined, frame[1] ?? fnt[1]]);
           }
-        },
+        }
       );
     });
   }
@@ -399,8 +399,8 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
               }
               Promise.all(
                 pages.map((p) =>
-                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), ext),
-                ),
+                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), ext)
+                )
               ).then((images) => {
                 if (images.some((m) => m[0] === undefined || m[1] !== undefined)) {
                   return resolve([undefined, images.find((v) => v[1] !== undefined)![1]]);
@@ -416,7 +416,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
             } else {
               return resolve([undefined, atlas[1] ?? buffer[1]]);
             }
-          },
+          }
         );
       } else {
         Promise.all([this.__pullText(path, '.atlas'), this.__pullText(path, '.json')]).then(
@@ -430,8 +430,8 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
               }
               Promise.all(
                 pages.map((p) =>
-                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), ext),
-                ),
+                  this.__pullTexture(path.split('/').slice(0, -2).concat(p).join('/'), ext)
+                )
               ).then((images) => {
                 if (images.some((m) => m[0] === undefined || m[1] !== undefined)) {
                   return resolve([undefined, images.find((v) => v[1] !== undefined)![1]]);
@@ -447,7 +447,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
             } else {
               return resolve([undefined, atlas[1] ?? json[1]]);
             }
-          },
+          }
         );
       }
     });
