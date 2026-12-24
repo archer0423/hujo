@@ -56,7 +56,7 @@ const LZString = (() => {
         return null;
       }
       return mod._decompress(input.length, 32, (index: number) =>
-        getBaseValue(keyStrBase64, input.charAt(index)),
+        getBaseValue(keyStrBase64, input.charAt(index))
       );
     },
 
@@ -77,7 +77,7 @@ const LZString = (() => {
       return mod._decompress(
         compressed.length,
         16384,
-        (index) => compressed.charCodeAt(index) - 32,
+        (index) => compressed.charCodeAt(index) - 32
       );
     },
 
@@ -131,7 +131,7 @@ const LZString = (() => {
       }
       input = input.replace(/ /g, '+');
       return mod._decompress(input.length, 32, (index: number) =>
-        getBaseValue(keyStrUriSafe, input.charAt(index)),
+        getBaseValue(keyStrUriSafe, input.charAt(index))
       );
     },
 
@@ -139,7 +139,7 @@ const LZString = (() => {
     _compress: (
       uncompressed: string,
       bitsPerChar: number,
-      getCharFromInt: (index: number) => string,
+      getCharFromInt: (index: number) => string
     ) => {
       if (uncompressed === null) {
         return '';
@@ -383,6 +383,7 @@ const LZString = (() => {
         maxpower: number,
         power: number,
         c: string,
+        ci: number,
         data = { val: getNextValue(0), position: resetValue, index: 1 };
 
       for (i = 0; i < 3; i += 1) {
@@ -465,7 +466,7 @@ const LZString = (() => {
           power <<= 1;
         }
 
-        switch ((c = bits)) {
+        switch ((ci = bits)) {
           case 0:
             bits = 0;
             maxpower = 2 ** 8;
@@ -482,7 +483,7 @@ const LZString = (() => {
             }
 
             dictionary[dictSize++] = f(bits);
-            c = dictSize - 1;
+            ci = dictSize - 1;
             enlargeIn--;
             break;
           case 1:
@@ -500,7 +501,7 @@ const LZString = (() => {
               power <<= 1;
             }
             dictionary[dictSize++] = f(bits);
-            c = dictSize - 1;
+            ci = dictSize - 1;
             enlargeIn--;
             break;
           case 2:
@@ -512,10 +513,10 @@ const LZString = (() => {
           numBits++;
         }
 
-        if (dictionary[c]) {
-          entry = dictionary[c];
+        if (dictionary[ci]) {
+          entry = dictionary[ci];
         } else {
-          if (c === dictSize) {
+          if (ci === dictSize) {
             entry = w + w.charAt(0);
           } else {
             return null;

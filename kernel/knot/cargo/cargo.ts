@@ -45,7 +45,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
    * @param frameName 精灵帧
    * @param atlasName 图集
    */
-  setImage(img: Sprite, frameName: CargoURI, atlasName?: CargoURI): void;
+  setImage(img: Sprite, frameName: string, atlasName?: CargoURI): void;
   /**
    * 回收图片
    * @param img 图片组件
@@ -174,7 +174,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
     return [...this.__items.keys()];
   }
 
-  public setImage(img: Sprite, frameName: CargoURI, atlasName?: CargoURI) {
+  public setImage(img: Sprite, frameName: string, atlasName?: CargoURI) {
     if (atlasName) {
       if (this.has(atlasName)) {
         const atlas = this.get(atlasName) as CargoDigest;
@@ -192,10 +192,11 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
         });
       }
     } else {
-      if (this.has(frameName)) {
-        this.alloc(frameName, img, 'spriteFrame');
+      const frameUri = frameName as CargoURI;
+      if (this.has(frameUri)) {
+        this.alloc(frameUri, img, 'spriteFrame');
       } else {
-        this.load(frameName).then((ok) => {
+        this.load(frameUri).then((ok) => {
           if (!ok) {
             return;
           }
@@ -270,10 +271,11 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public async load(uri: CargoURI): Promise<boolean> {
     const [protocol] = ParseCargoURI(uri);
     if (protocol === 'remote') {
-      return this.remote.load(uri as CargoRemoteURI).then(() => resolve(this.has(uri)));
+      await this.remote.load(uri as CargoRemoteURI);
     } else {
-      return this.dynamic.load(uri).then(() => resolve(this.has(uri)));
+      await this.dynamic.load(uri);
     }
+    return this.has(uri);
   }
 
   public async loadBatch(
