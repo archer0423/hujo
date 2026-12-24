@@ -166,7 +166,7 @@ export function IsCircleCrossed(
   r1: number,
   x2: number,
   y2: number,
-  r2: number,
+  r2: number
 ): boolean {
   if (!isValidCircle(x1, y1, r1) || !isValidCircle(x2, y2, r2)) {
     return false;
@@ -185,7 +185,7 @@ export function IsCircleContained(
   r1: number,
   x2: number,
   y2: number,
-  r2: number,
+  r2: number
 ): boolean {
   if (!isValidCircle(x1, y1, r1) || !isValidCircle(x2, y2, r2)) {
     return false;
@@ -205,7 +205,7 @@ export function QuadraticBezier(
   cy: number,
   x1: number,
   y1: number,
-  t: number,
+  t: number
 ): [number, number] {
   const mt = 1 - t;
   const x = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
@@ -227,12 +227,26 @@ export function CubicBezier(
   c2y: number,
   x1: number,
   y1: number,
-  t: number,
+  t: number
 ): [number, number] {
   const mt = 1 - t;
   const x = mt * mt * mt * x0 + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * x1;
   const y = mt * mt * mt * y0 + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * y1;
   return [x, y];
+}
+
+/**
+ * 将字节数转换为人类可读的大小字符串
+ * 自动选择 B/KB/MB/GB/TB 单位，≥1 KB 保留一位小数
+ * @param bytes 字节数（非负有限数）
+ * @returns 人类可读字符串，如 "1.5 MB"
+ */
+export function ToReadableSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = bytes === 0 ? 0 : Math.min(Math.floor(Math.log2(bytes) / 10), units.length - 1);
+  const value = bytes / 1024 ** i;
+  return `${value.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
 /**
