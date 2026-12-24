@@ -85,7 +85,7 @@ export abstract class ListView extends Muscle {
    * @param items 数据项
    */
   public insert(index: number, ...items: any[]) {
-    this._data.splice(index, 0, items);
+    this._data.splice(index, 0, ...items);
     this.refresh();
   }
 
