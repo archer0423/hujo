@@ -91,7 +91,7 @@ export interface SoundApi extends KnotApi<SoundOptions> {
   /**
    * 播放音频
    * @param uri 音频资产标识
-   * @returns Promise 包装的序号，<= 0 表示音频实际上未播放
+   * @returns Promise 包装的序号，<= 0 表示音频实际上未播放；资产加载失败时 reject
    */
   play(uri: CargoURI): Promise<number>;
   /**
