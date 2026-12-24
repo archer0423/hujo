@@ -60,14 +60,18 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K
+    key: K,
   ): T | null;
+  /** 给宿主分配资产 (增持引用)，动态键（任意字符串标签） */
+  alloc<T extends Asset>(uri: CargoURI, host: object, key: string): T | null;
   /**
    * 从宿主回收资产 (减持引用)
    * @param host 宿主
    * @param key 持有资产的键
    */
   free<H extends object, K extends keyof H>(host: H, key: K): void;
+  /** 从宿主回收资产 (减持引用)，动态键（任意字符串标签） */
+  free(host: object, key: string): void;
   /** 实例化 */
   instantiate(uri: CargoGuiURI): Node | null;
   /** 反实例化 */
@@ -85,7 +89,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void
+    onprogress?: (curr: number, total: number) => void,
   ): Promise<void>;
   /** 中断资产加载 */
   abort(uri: CargoURI): void;
@@ -217,8 +221,10 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K
-  ): T | null {
+    key: K,
+  ): T | null;
+  public alloc<T extends Asset>(uri: CargoURI, host: object, key: string): T | null;
+  public alloc<T extends Asset>(uri: CargoURI, host: object, key: string): T | null {
     if (this.has(uri)) {
       // 减持旧资产
       this.free(host, key);
@@ -232,8 +238,10 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
     return null;
   }
 
-  public free<H extends object, K extends keyof H>(host: H, key: K): void {
-    const asset = host[key];
+  public free<H extends object, K extends keyof H>(host: H, key: K): void;
+  public free(host: object, key: string): void;
+  public free(host: object, key: string): void {
+    const asset = (host as Dict)[key] as Asset | undefined;
     if (asset && asset instanceof Asset && asset.isValid) {
       const uri = this.getURI(asset);
       if (uri) {
@@ -248,7 +256,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
             this.logger.warn(`不合理的回收 >>> ${uri}`);
           }
         }
-        host[key] = null!;
+        (host as Dict)[key] = null!;
       }
     }
   }
@@ -256,7 +264,6 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public instantiate(uri: CargoGuiURI): Node | null {
     if (this.has(uri)) {
       const node = instantiate(this.get(uri)!.asset as Prefab);
-      // @ts-expect-error
       this.alloc(uri, node, '#prefab');
       return node;
     }
@@ -264,7 +271,6 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   }
 
   public deinstantiate(node: Node): void {
-    // @ts-expect-error
     this.free(node, '#prefab');
   }
 
@@ -281,7 +287,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public async loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void
+    onprogress?: (curr: number, total: number) => void,
   ) {
     const total = items.length;
     let curr = 0;

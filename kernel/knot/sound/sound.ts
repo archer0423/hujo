@@ -240,7 +240,6 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     switch (type) {
       case 'one-shot-effect':
         {
-          // @ts-expect-error
           this.cargo.alloc(uri, session.source, `#clip-${session.id}`);
           // 一次性播放
           session.source.playOneShot(clip, scalar);
@@ -507,7 +506,6 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     if (session) {
       const { id, type, source } = session;
       if (type === 'one-shot-effect') {
-        // @ts-expect-error
         this.cargo.free(source, `#clip-${id}`);
       } else if (type === 'music') {
         this.__putPlayer(source.node, false);
