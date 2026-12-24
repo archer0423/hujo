@@ -31,9 +31,6 @@ import type {
  * 音频播放器结点
  * @tip 一次性实例无法停止、自然播完
  * @tip 播放音频实例之前需要先注册
- * @todo 检查剩下的问题
- * @todo 清理 __cache
- * @todo 增加 effect/music 独立控制通道
  */
 export class Sound extends Knot<SoundOptions> implements SoundApi {
   // public static
@@ -170,124 +167,108 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     this.__registry.set(uri, derivative);
   }
 
-  public play(uri: CargoURI): Promise<number> {
-    return new Promise<number>((resolve) => {
-      if (!this.__registry.has(uri)) {
-        this.logger.warn(`音频资产未注册 >>> ${uri}`);
-        return resolve(0);
-      }
+  public async play(uri: CargoURI): Promise<number> {
+    if (!this.__registry.has(uri)) {
+      this.logger.warn(`音频资产未注册 >>> ${uri}`);
+      return 0;
+    }
 
-      const { type, loop, maxInstances, timeAllotted, scalar } = this.__registry.get(uri)!;
+    const { type, loop, maxInstances, timeAllotted, scalar } = this.__registry.get(uri)!;
 
-      // 检查静音状态
-      if (type === 'music' && this.musicMuted) {
-        this.logger.debug(`音乐处于静音状态 >>> ${uri}`);
-        return resolve(0);
-      }
-      if ((type === 'effect' || type === 'one-shot-effect') && this.effectMuted) {
-        this.logger.debug(`音效处于静音状态 >>> ${uri}`);
-        return resolve(0);
-      }
+    // 检查静音状态
+    if (type === 'music' && this.musicMuted) {
+      this.logger.debug(`音乐处于静音状态 >>> ${uri}`);
+      return 0;
+    }
+    if ((type === 'effect' || type === 'one-shot-effect') && this.effectMuted) {
+      this.logger.debug(`音效处于静音状态 >>> ${uri}`);
+      return 0;
+    }
 
-      // 检查多实例共存限制状态
-      if (maxInstances! > 0) {
-        let instances = 0;
-        this.__sessions.forEach((s) => {
-          if (s.uri === uri) {
-            instances++;
+    // 检查多实例共存限制状态
+    if (maxInstances! > 0) {
+      let instances = 0;
+      this.__sessions.forEach((s) => {
+        if (s.uri === uri) {
+          instances++;
+        }
+      });
+      if (instances >= maxInstances!) {
+        this.logger.warn(`触发音频窗口内同时播放实例数上限，跳过 >>> ${uri}`);
+        return 0;
+      }
+    }
+
+    // 检查短时间内播放频率限制状态
+    if (timeAllotted! > 0) {
+      let recent = 0;
+      this.__sessions.forEach((s) => {
+        if (s.uri === uri) {
+          recent = Math.max(recent, s.timestamp);
+        }
+      });
+      if (Now() - recent >= timeAllotted!) {
+        this.logger.warn(`触发音频播放频率上限，跳过 >>> ${uri}`);
+        return 0;
+      }
+    }
+
+    if (type === 'music') {
+      // 检查当前是否由音乐播放且是否同一实例
+      for (const [_, session] of this.__sessions) {
+        if (session.type === 'music') {
+          if (session.uri === uri) {
+            this.logger.warn(`音乐正在播放中 >>> ${uri}`, session);
+            return 0;
+          } else {
+            // 停止当前音乐
+            this.stop(session.id);
           }
-        });
-        if (instances >= maxInstances!) {
-          this.logger.warn(`触发音频窗口内同时播放实例数上限，跳过 >>> ${uri}`);
-          return resolve(0);
         }
       }
+    }
 
-      // 检查短时间内播放频率限制状态
-      if (timeAllotted! > 0) {
-        let recent = 0;
-        this.__sessions.forEach((s) => {
-          if (s.uri === uri) {
-            recent = Math.max(recent, s.timestamp);
-          }
-        });
-        if (Now() - recent >= timeAllotted!) {
-          this.logger.warn(`触发音频播放频率上限，跳过 >>> ${uri}`);
-          return resolve(0);
+    const session = this.__startSession(uri);
+
+    const ok = await this.cargo.load(uri);
+    if (!ok) {
+      this.logger.warn(`音频资产加载失败 >>> ${uri}`);
+      return 0;
+    }
+
+    const clip = this.cargo.get(uri)!.asset as AudioClip;
+    switch (type) {
+      case 'one-shot-effect':
+        {
+          // @ts-expect-error
+          this.cargo.alloc(uri, session.source, `#clip-${session.id}`);
+          // 一次性播放
+          session.source.playOneShot(clip, scalar);
+          // 超时回收
+          setTimeout(() => this.stop(session.id), clip.getDuration() * 1000 + 100);
         }
-      }
-
-      if (type === 'music') {
-        // 检查当前是否由音乐播放且是否同一实例
-        for (const [_, session] of this.__sessions) {
-          if (session.type === 'music') {
-            if (session.uri === uri) {
-              this.logger.warn(`音乐正在播放中 >>> ${uri}`, session);
-              return resolve(0);
-            } else {
-              // 停止当前音乐
-              this.stop(session.id);
-            }
-          }
+        break;
+      case 'effect':
+        {
+          this.cargo.alloc(uri, session.source, 'clip');
+          session.source.volume = this.effectVolume * scalar! * 0.01;
+          session.source.loop = loop!;
+          session.source.play();
+          session.source.node.once(AudioSource.EventType.ENDED, () => this.stop(session.id), this);
         }
-      }
+        break;
+      case 'music':
+        {
+          this.cargo.alloc(uri, session.source, 'clip');
+          session.source.volume = this.musicVolume * scalar! * 0.01;
+          session.source.loop = loop!;
+          session.source.play();
+          session.source.node.once(AudioSource.EventType.ENDED, () => this.stop(session.id), this);
+        }
+        break;
+    }
 
-      const session = this.__startSession(uri);
-
-      this.cargo
-        .load(uri)
-        .then((ok) => {
-          if (!ok) {
-            this.logger.warn(`音频资产加载失败 >>> ${uri}`);
-            resolve(0);
-          }
-
-          const clip = this.cargo.get(uri)!.asset as AudioClip;
-          switch (type) {
-            case 'one-shot-effect':
-              {
-                // @ts-expect-error
-                this.cargo.alloc(uri, session.source, `#clip-${session.id}`);
-                // 一次性播放
-                session.source.playOneShot(clip, scalar);
-                // 超时回收
-                setTimeout(() => this.stop(session.id), clip.getDuration() * 1000 + 100);
-              }
-              break;
-            case 'effect':
-              {
-                this.cargo.alloc(uri, session.source, 'clip');
-                session.source.volume = this.effectVolume * scalar! * 0.01;
-                session.source.loop = loop!;
-                session.source.play();
-                session.source.node.once(
-                  AudioSource.EventType.ENDED,
-                  () => this.stop(session.id),
-                  this,
-                );
-              }
-              break;
-            case 'music':
-              {
-                this.cargo.alloc(uri, session.source, 'clip');
-                session.source.volume = this.musicVolume * scalar! * 0.01;
-                session.source.loop = loop!;
-                session.source.play();
-                session.source.node.once(
-                  AudioSource.EventType.ENDED,
-                  () => this.stop(session.id),
-                  this,
-                );
-              }
-              break;
-          }
-
-          resolve(session.id);
-        })
-        .catch((e) => this.logger.error(e));
-    }).catch((e) => {
-      this.logger.error(e);
-    });
+    return session.id;
   }
 
   public pause(id: number): void;
