@@ -48,8 +48,12 @@ export abstract class GuiLayerApsect<Options extends KnotOptions>
     return [...this._openList.values()];
   }
 
-  public get top() {
-    return this.stack.pop();
+  public get top(): GuiViewApi | undefined {
+    let top: GuiViewApi | undefined;
+    for (const [, view] of this._openList) {
+      top = view;
+    }
+    return top;
   }
 
   public get depth(): number {

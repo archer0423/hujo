@@ -24,7 +24,7 @@ import type {
   SoundOptions,
   SoundRegistry,
   SoundSession,
-  SoundType,
+  SoundType
 } from './sound.typings';
 
 /**
@@ -148,7 +148,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       scalar: 1,
       maxInstances: 0,
       timeAllotted: 0,
-      ...registry,
+      ...registry
     };
 
     derivative.scalar = Number.isFinite(derivative.scalar) ? Clamp01(derivative.scalar) : 1;
@@ -207,7 +207,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
           recent = Math.max(recent, s.timestamp);
         }
       });
-      if (Now() - recent >= timeAllotted!) {
+      if (Now() - recent <= timeAllotted!) {
         this.logger.warn(`触发音频播放频率上限，跳过 >>> ${uri}`);
         return 0;
       }
@@ -340,7 +340,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       [Sound.KEY_EFFECT_MUTED, false],
       [Sound.KEY_MUSIC_MUTED, false],
       [Sound.KEY_EFFECT_VOLUME, 100],
-      [Sound.KEY_MUSIC_VOLUME, 100],
+      [Sound.KEY_MUSIC_VOLUME, 100]
     ]);
 
     this.__nodeOneShot = this.__createPlayer(Sound.NODE_ONE_SHOT, true);
@@ -489,7 +489,7 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
       type,
       source,
       timestamp: Now(),
-      playing: false,
+      playing: false
     };
 
     this.__sessions.set(session.id, session);

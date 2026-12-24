@@ -137,7 +137,7 @@ export interface SoundApi extends KnotApi<SoundOptions> {
   /** 恢复所有音乐 */
   resumeMusic(): void;
   /** 停止所有音频播放（不包括一次性） */
-  stopAll(type?: SoundType): void;
+  stopAll(): void;
   /** 停止所有音效 */
   stopEffect(): void;
   /** 停止所有音乐 */
