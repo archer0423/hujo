@@ -60,7 +60,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K,
+    key: K
   ): T | null;
   /** 给宿主分配资产 (增持引用)，动态键（任意字符串标签） */
   alloc<T extends Asset>(uri: CargoURI, host: object, key: string): T | null;
@@ -89,7 +89,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void,
+    onprogress?: (curr: number, total: number) => void
   ): Promise<void>;
   /** 中断资产加载 */
   abort(uri: CargoURI): void;
@@ -221,7 +221,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K,
+    key: K
   ): T | null;
   public alloc<T extends Asset>(uri: CargoURI, host: object, key: string): T | null;
   public alloc<T extends Asset>(uri: CargoURI, host: object, key: string): T | null {
@@ -287,7 +287,7 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public async loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void,
+    onprogress?: (curr: number, total: number) => void
   ) {
     const total = items.length;
     let curr = 0;
