@@ -26,6 +26,11 @@ export interface CargoDynamicApi extends KnotApi<CargoDynamicOptions> {
    * @param parallels 每批次并发数量
    */
   loadBatch(items: CargoDynamicURI[], parallels?: number): Promise<void>;
+  /**
+   * 批量预热资产（写入引擎缓存，后续 load 秒取）
+   * @param items 入参资产
+   */
+  preloadBatch(items: CargoDynamicURI[]): Promise<void>;
   /** 中断资产加载 */
   abort(uri: CargoDynamicURI): void;
   /** 批量中断资产加载 */

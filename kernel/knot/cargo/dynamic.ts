@@ -13,7 +13,7 @@ import { assetManager } from 'cc';
 import { Knot } from '../../core/knot';
 import { Split } from '../../skill/list';
 import type { CargoApi } from './cargo';
-import type { CargoDynamicURI, CargoLoadItem } from './cargo.typings';
+import type { CargoDynamicURI, CargoLoadItem, CargoType } from './cargo.typings';
 import { CargoLoadState } from './cargo.typings';
 import type { CargoDynamicApi, CargoDynamicOptions } from './dynamic.typings';
 import type { CargoRegistryApi } from './registry.typings';
@@ -139,11 +139,56 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
     });
   }
 
+  public async preloadBatch(items: CargoDynamicURI[]): Promise<void> {
+    // 按包分组，跳过已加载项
+    const byBundle = new Map<string, string[]>();
+    for (const uri of items) {
+      if (this.cargo.has(uri)) {
+        continue;
+      }
+      const [bun, path, type] = ParseCargoURI(uri);
+      const list = byBundle.get(bun) ?? [];
+      list.push(this.__preloadUrl(path, type));
+      byBundle.set(bun, list);
+    }
+
+    await Promise.all(
+      [...byBundle].map(
+        ([bun, paths]) =>
+          new Promise<void>((resolve) => {
+            assetManager.loadBundle(bun, (e1, bundle) => {
+              if (e1 || !bundle) {
+                this.logger.error(`资源包不存在 >>> ${bun}`);
+                return resolve();
+              }
+              bundle.preload(paths, (e2) => {
+                if (e2) {
+                  this.logger.error(`预加载失败 >>> ${bun}`);
+                }
+                resolve();
+              });
+            });
+          }),
+      ),
+    );
+  }
+
   public abort(uri: CargoDynamicURI): void {
     if (this.__requests.has(uri)) {
       this.__requests.get(uri)!.abort();
       this.__requests.delete(uri);
     }
+  }
+
+  /** 预热 URL（与 load 请求路径一致，确保命中缓存） */
+  private __preloadUrl(path: string, type: CargoType): string {
+    if (type === 'sprite-frame') {
+      return `${path}/spriteFrame`;
+    }
+    if (type === 'texture') {
+      return `${path}/texture`;
+    }
+    return path;
   }
 
   public abortBatch(items: CargoDynamicURI[]): void {
