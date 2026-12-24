@@ -72,10 +72,9 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       const legacy = global.get('__errorHandler') as typeof this.__nativeErrorHandler;
       if (typeof legacy === 'function') {
         if (global.set('__errorHandler', this.__handleNativeError.bind(this))) {
-          this.__nativeErrorHandler = undefined;
-          this.logger.warn('原生错误处理器写入失败，原生捕获未生效');
-        } else {
           this.__nativeErrorHandler = legacy;
+        } else {
+          this.logger.warn('原生错误处理器写入失败，原生捕获未生效');
         }
       }
     }
@@ -119,8 +118,8 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
 
   /** 处理 javascript 错误 */
   private __handleJavascriptError(event: ErrorEvent) {
-    this.stats.javascript++;
-    this.stats.total++;
+    this.__stats.javascript++;
+    this.__stats.total++;
 
     this.__report(SentryErrorType.JavaScript, {
       type: SentryErrorType.JavaScript,
