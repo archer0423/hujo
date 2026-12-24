@@ -12,15 +12,14 @@ import type { Node, Prefab, Sprite, SpriteAtlas } from 'cc';
 import { Asset, assetManager, instantiate } from 'cc';
 
 import type { KnotApi, KnotOptions } from '../../core/knot';
+import { Knot } from '../../core/knot';
+import { Now } from '../../skill/datetime';
+import type { Dict } from '../../skill/dict';
 import type { CargoGuiURI } from '../gui/gui.typings';
 import type { CargoDigest, CargoDynamicURI, CargoRemoteURI, CargoURI } from './cargo.typings';
 import type { CargoDynamicApi } from './dynamic.typings';
 import type { CargoRegistryApi } from './registry.typings';
 import type { CargoRemoteApi } from './remote.typings';
-import type { Dict } from '../../skill/dict';
-import { Knot } from '../../core/knot';
-import { Now } from '../../skill/datetime';
-import { Split } from '../../skill/list';
 import { ParseCargoURI } from './util';
 
 /** 资产管理配置 */
@@ -61,7 +60,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K,
+    key: K
   ): T | null;
   /**
    * 从宿主回收资产 (减持引用)
@@ -86,7 +85,7 @@ export interface CargoApi extends KnotApi<CargoOptions> {
   loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void,
+    onprogress?: (curr: number, total: number) => void
   ): Promise<void>;
   /** 中断资产加载 */
   abort(uri: CargoURI): void;
@@ -208,17 +207,16 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
 
   public unsetImage(img: Sprite) {
     if (img.spriteAtlas?.isValid) {
-      this.free(img, 'spriteFrame');
-    } else {
-      this.free(img, 'spriteFrame');
+      this.free(img, 'spriteAtlas');
     }
+    this.free(img, 'spriteFrame');
     img.spriteFrame = null;
   }
 
   public alloc<T extends Asset, H extends object, K extends keyof H>(
     uri: CargoURI,
     host: H,
-    key: K,
+    key: K
   ): T | null {
     if (this.has(uri)) {
       // 减持旧资产
@@ -283,23 +281,19 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
   public loadBatch(
     items: CargoURI[],
     parallels?: number,
-    onprogress?: (curr: number, total: number) => void,
+    onprogress?: (curr: number, total: number) => void
   ) {
-    return new Promise<void>((resolve) => {
-      let curr = 0;
-      const total = items.length;
-      const promises = items.map(async (item) => {
-        const result = await this.load(item);
-        onprogress?.(++curr, total);
-        return result;
-      });
-      if (parallels && Number.isInteger(parallels) && parallels > 0) {
-        const wrappers = Split(promises, parallels).map((item) => Promise.all(item));
-        Promise.all(wrappers).then(() => resolve());
-      } else {
-        Promise.all(promises).then(() => resolve());
+    const total = items.length;
+    let curr = 0;
+    const workerCount = parallels && Number.isInteger(parallels) && parallels > 0 ? parallels : 1;
+    const worker = async () => {
+      while (curr < total) {
+        const index = curr++;
+        await this.load(items[index]);
+        onprogress?.(index + 1, total);
       }
-    });
+    };
+    return Promise.all(Array.from({ length: workerCount }, worker)).then(() => undefined);
   }
 
   public abort(uri: CargoURI): void {
