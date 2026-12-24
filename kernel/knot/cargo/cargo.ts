@@ -267,18 +267,16 @@ export class Cargo extends Knot<CargoOptions> implements CargoApi {
     this.free(node, '#prefab');
   }
 
-  public load(uri: CargoURI): Promise<boolean> {
-    return new Promise<boolean>((resolve) => {
-      const [protocol] = ParseCargoURI(uri);
-      if (protocol === 'remote') {
-        return this.remote.load(uri as CargoRemoteURI).then(() => resolve(this.has(uri)));
-      } else {
-        return this.dynamic.load(uri).then(() => resolve(this.has(uri)));
-      }
-    });
+  public async load(uri: CargoURI): Promise<boolean> {
+    const [protocol] = ParseCargoURI(uri);
+    if (protocol === 'remote') {
+      return this.remote.load(uri as CargoRemoteURI).then(() => resolve(this.has(uri)));
+    } else {
+      return this.dynamic.load(uri).then(() => resolve(this.has(uri)));
+    }
   }
 
-  public loadBatch(
+  public async loadBatch(
     items: CargoURI[],
     parallels?: number,
     onprogress?: (curr: number, total: number) => void
