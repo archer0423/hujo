@@ -63,20 +63,13 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     }
 
     const expected = this.__pinch(trait)[1];
-    const ret = this.__fields.get(trait)!;
-    const type =
-      typeof ret === 'object'
-        ? Array.isArray(ret)
-          ? 'a'
-          : ret === null
-            ? ''
-            : 'o'
-        : (typeof ret)[0];
+    const value = this.__fields.get(trait)!;
+    const type = this.__typeof(value);
     if (type !== expected) {
       throw `不匹配的数据类型 (${type} ≠ ${expected}) >>> ${key}`;
     }
 
-    return ret as V;
+    return value as V;
   }
 
   public write<V extends ArchiveItemValue>(trait: ArchiveItemKey, value: V) {
@@ -91,14 +84,7 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     }
 
     const expected = this.__pinch(trait)[1];
-    const type =
-      typeof value === 'object'
-        ? Array.isArray(value)
-          ? 'a'
-          : value === null
-            ? ''
-            : 'o'
-        : (typeof value)[0];
+    const type = this.__typeof(value);
     if (type !== expected) {
       throw `不匹配的数据类型 (${type} ≠ ${expected}) >>> ${key}`;
     }
@@ -182,6 +168,21 @@ export class ArchiveDocument implements ArchiveDocumentApi {
   private __dirtyFields: Set<ArchiveItemKey>;
   /** 字段监听器容器 */
   private __listeners: Map<string, Set<ArchiveListener>>;
+
+  /**
+   * 获取字段类型
+   * @param value 字段值
+   * @returns 字段类型
+   */
+  private __typeof(value: unknown) {
+    return typeof value === 'object'
+      ? Array.isArray(value)
+        ? 'a'
+        : value === null
+          ? ''
+          : 'o'
+      : (typeof value)[0];
+  }
 
   /**
    * 将文本分割为两段式标准字段
