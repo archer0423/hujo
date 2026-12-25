@@ -11,6 +11,9 @@
 // cord
 export * from './cord/action';
 export * from './cord/doubly-linked-list';
+export * from './cord/fsm/fsm.typings';
+export * from './cord/fsm/fsm.async';
+export * from './cord/fsm/fsm.sync';
 export * from './cord/linked-list';
 export * from './cord/lru';
 export * from './cord/pairs';
