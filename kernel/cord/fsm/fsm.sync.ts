@@ -14,7 +14,7 @@
  *
  */
 
-import type { Listener, SyncMachineConfig, SyncTransition } from './fsm.typings';
+import type { Listener, SendOptions, SyncMachineConfig, SyncTransition } from './fsm.typings';
 import { candidates, emitTransition, runSync } from './fsm.util';
 
 /**
@@ -31,6 +31,10 @@ import { candidates, emitTransition, runSync } from './fsm.util';
  * ## 使用注意事项
  *
  * - 事件无可用转移时静默返回当前状态，不抛错也不广播；判断能否转移请用 `can()`。
+ * - 终态（`final: true`）：进入后不再响应任何事件，`send` 静默返回当前状态、
+ *   `can` 返回 false；订阅与 `state` 读取不受影响，终态只能进入、不能离开。
+ * - 延时事件（`send` 的 `delay`）同步机不支持，传入会抛错；需要延时请改用
+ *   AsyncStateMachine。
  * - 动作抛错时状态指针回滚到起点、不广播，但已执行过的 `exit` 副作用不会撤销——
  *   状态机只保证状态一致，不负责补偿业务副作用。
  * - 初始状态的 `entry` 不会在构造时执行，需要初始化副作用请显式 `send` 一个事件，
@@ -104,12 +108,18 @@ export class SyncStateMachine<S extends string, E extends string, C extends obje
    * exit → 切换状态 → action → entry → 广播。
    *
    * @param event 事件名
+   * @param options 发送选项；delay 仅异步机支持，同步机传入会抛错
    * @returns 转移后的状态；没有可用转移时返回当前状态
-   * @throws 动作返回 Promise，或 exit / action / entry 抛错（此时状态已回滚）
+   * @throws 传入 delay，或动作返回 Promise，或 exit / action / entry 抛错
+   * （传入 delay 与动作抛错时状态已回滚）
    */
-  public send(event: E): S {
+  public send(event: E, options?: SendOptions): S {
+    if (options?.delay) {
+      throw new Error('同步状态机不支持延时事件，请改用 AsyncStateMachine');
+    }
     const from = this.__state;
     const def = this.__config.states[from];
+    if (def.final) return from; // 终态不响应任何事件
 
     // 1. 挑选：第一个 guard 通过的候选，无 guard 视为恒真
     let chosen: SyncTransition<S, E, C> | undefined;
@@ -152,6 +162,7 @@ export class SyncStateMachine<S extends string, E extends string, C extends obje
   public can(event: E): boolean {
     const from = this.__state;
     const def = this.__config.states[from];
+    if (def.final) return false; // 终态不响应任何事件
     for (const t of candidates(def.on, event)) {
       if (!t.guard || t.guard(this.__context, event, from)) return true;
     }

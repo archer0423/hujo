@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import type { AsyncMachineConfig, Listener } from './fsm.typings';
+import type { AsyncMachineConfig, Listener, SendOptions } from './fsm.typings';
 import { candidates, emitTransition, noop } from './fsm.util';
 
 /**
@@ -24,6 +24,10 @@ import { candidates, emitTransition, noop } from './fsm.util';
  * ## 使用注意事项
  * - `send` 只是入队，返回的 Promise 在该次转移真正完成后才结算；判定结果可能已经
  *   过期（队列前面还有别的转移），别用 `can()` 的结果推断 `send()` 的落点。
+ * - 终态（`final: true`）：进入后不再响应任何事件，`send` 静默返回当前状态、
+ *   `can` 返回 false；订阅与 `state` 读取不受影响，终态只能进入、不能离开。
+ * - 延时事件（`send` 的 `delay`）：到点后才入队，与其他 send 一样串行；无取消接口，
+ *   调用方需自行管理生命周期。
  * - 转移失败以 Promise 拒绝返回给调用方，状态指针回滚；队列不会因此卡死，
  *   后续排队的转移照常执行。已经 `await` 完成的副作用同样不撤销。
  * - 不提供抢占：长耗时动作会把后面的事件一直压在队列里。
@@ -98,10 +102,26 @@ export class AsyncStateMachine<S extends string, E extends string, C extends obj
    * 因此并发调用不会交叉执行，落点顺序与调用顺序一致。
    *
    * @param event 事件名
+   * @param options 发送选项；delay 到点后才入队执行
    * @returns 转移后的状态；没有可用转移时返回当时的状态
-   * @throws（以 reject 形式）exit / action / entry 抛错，此时状态已回滚
+   * @throws（以 reject 形式）传入 delay 非法、exit / action / entry 抛错，
+   * 此时状态已回滚
    */
-  public send(event: E): Promise<S> {
+  public send(event: E, options?: SendOptions): Promise<S> {
+    const delay = options?.delay ?? 0;
+    if (delay > 0) {
+      // 延时到点后才入队；无取消接口，调用方自行管理生命周期
+      return new Promise<S>((resolve, reject) => {
+        setTimeout(() => {
+          this.__enqueue(event).then(resolve, reject);
+        }, delay);
+      });
+    }
+    return this.__enqueue(event);
+  }
+
+  /** 入队一次转移（串行） */
+  private __enqueue(event: E): Promise<S> {
     const result = this.__queue.then(() => this.__transition(event));
     // 队列自身吞掉拒绝，错误只交给调用方，避免一次失败卡死后续排队
     this.__queue = result.then(noop, noop);
@@ -119,6 +139,7 @@ export class AsyncStateMachine<S extends string, E extends string, C extends obj
   public async can(event: E): Promise<boolean> {
     const from = this.__state;
     const def = this.__config.states[from];
+    if (def.final) return false; // 终态不响应任何事件
     for (const t of candidates(def.on, event)) {
       if (!t.guard || (await t.guard(this.__context, event, from))) return true;
     }
@@ -147,6 +168,7 @@ export class AsyncStateMachine<S extends string, E extends string, C extends obj
   private async __transition(event: E): Promise<S> {
     const from = this.__state;
     const def = this.__config.states[from];
+    if (def.final) return from; // 终态不响应任何事件
 
     for (const t of candidates(def.on, event)) {
       if (t.guard && !(await t.guard(this.__context, event, from))) continue;

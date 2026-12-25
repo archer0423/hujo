@@ -41,6 +41,16 @@ export interface TransitionInfo<S extends string, E extends string> {
  */
 export type Listener<S extends string, E extends string> = (info: TransitionInfo<S, E>) => void;
 
+/** 发送选项 */
+export interface SendOptions {
+  /**
+   * 延时（毫秒）：到点后才入队执行
+   * @tip 仅 AsyncStateMachine 支持；SyncStateMachine 传入会抛错
+   * @tip 无取消接口，调用方需自行管理生命周期（如场景切换时 clearTimeout）
+   */
+  delay?: number;
+}
+
 /**
  * 事件 → 转移的映射。
  *
@@ -106,6 +116,11 @@ export interface SyncStateDef<S extends string, E extends string, C extends obje
   exit?: SyncAction<S, E, C>;
   /** 该状态响应的事件表 */
   on?: OnMap<E, SyncTransition<S, E, C>>;
+  /**
+   * 是否终态：进入后不再响应任何事件（send 静默返回当前状态、can 返回 false），
+   * 仍可订阅与读取 state；终态只能进入、不能离开，其事件表被忽略
+   */
+  final?: boolean;
 }
 
 /**
@@ -166,6 +181,11 @@ export interface AsyncStateDef<S extends string, E extends string, C extends obj
   exit?: AsyncAction<S, E, C>;
   /** 该状态响应的事件表 */
   on?: OnMap<E, AsyncTransition<S, E, C>>;
+  /**
+   * 是否终态：进入后不再响应任何事件（send 静默返回当前状态、can 返回 false），
+   * 仍可订阅与读取 state；终态只能进入、不能离开，其事件表被忽略
+   */
+  final?: boolean;
 }
 
 /**
