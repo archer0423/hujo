@@ -10,11 +10,11 @@
 
 import type { KnotApi, KnotOptions } from '../../core/knot';
 
-/** 存储值类型（只允许布尔值/数值/字符串） */
-export type ArchiveItemValue = boolean | number | string;
+/** 存储值类型（布尔值/数值/字符串/对象/数组） */
+export type ArchiveItemValue = boolean | number | string | Record<string, unknown> | unknown[];
 
 /** 存储字段形式 */
-export type ArchiveItemKey = `${string}@${'b' | 'n' | 's'}`;
+export type ArchiveItemKey = `${string}@${'b' | 'n' | 's' | 'o' | 'a'}`;
 
 /** 存储项配置 */
 export type ArchiveField<V extends ArchiveItemValue> = [trait: ArchiveItemKey, defalut: V];

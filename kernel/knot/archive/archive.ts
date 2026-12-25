@@ -19,7 +19,7 @@ import type {
   ArchiveItemKey,
   ArchiveItemValue,
   ArchiveListener,
-  ArchiveOptions,
+  ArchiveOptions
 } from './archive.typings';
 
 /** 存档 */
@@ -64,7 +64,14 @@ export class ArchiveDocument implements ArchiveDocumentApi {
 
     const expected = this.__pinch(trait)[1];
     const ret = this.__fields.get(trait)!;
-    const type = (typeof ret)[0];
+    const type =
+      typeof ret === 'object'
+        ? Array.isArray(ret)
+          ? 'a'
+          : ret === null
+            ? ''
+            : 'o'
+        : (typeof ret)[0];
     if (type !== expected) {
       throw `不匹配的数据类型 (${type} ≠ ${expected}) >>> ${key}`;
     }
@@ -84,7 +91,14 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     }
 
     const expected = this.__pinch(trait)[1];
-    const type = (typeof value)[0];
+    const type =
+      typeof value === 'object'
+        ? Array.isArray(value)
+          ? 'a'
+          : value === null
+            ? ''
+            : 'o'
+        : (typeof value)[0];
     if (type !== expected) {
       throw `不匹配的数据类型 (${type} ≠ ${expected}) >>> ${key}`;
     }
@@ -188,7 +202,10 @@ export class ArchiveDocument implements ArchiveDocumentApi {
    * @returns
    */
   private __isLegalType(type?: string) {
-    return typeof type === 'string' && (type === 'b' || type === 'n' || type === 's');
+    return (
+      typeof type === 'string' &&
+      (type === 'b' || type === 'n' || type === 's' || type === 'o' || type === 'a')
+    );
   }
 
   /**
@@ -227,6 +244,14 @@ export class ArchiveDocument implements ArchiveDocumentApi {
           case 's':
             ret = raw;
             break;
+          case 'o':
+          case 'a':
+            try {
+              ret = JSON.parse(raw);
+            } catch {
+              ret = defalut;
+            }
+            break;
         }
       }
     }
@@ -241,8 +266,14 @@ export class ArchiveDocument implements ArchiveDocumentApi {
     if (this.__fields.has(trait)) {
       const key = `${this.app}@${this.doc}:${trait}`;
       const val = this.__fields.get(trait);
-      const type = (typeof val)[0];
-      let ret = `${val}@${type}`;
+      const type = this.__pinch(trait)[1];
+      let raw: string;
+      if (type === 'o' || type === 'a') {
+        raw = JSON.stringify(val);
+      } else {
+        raw = String(val);
+      }
+      let ret = `${raw}@${type}`;
       if (this.__serialize) {
         ret = this.__serialize(ret);
       }
