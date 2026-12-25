@@ -8,13 +8,22 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import type { AudioSource } from 'cc';
+import type { AudioSource, TweenEasing } from 'cc';
 
 import type { KnotApi, KnotOptions } from '../../core/knot';
 import type { CargoURI } from '../cargo/cargo.typings';
 
 /** 音频类型 */
 export type SoundType = 'effect' | 'music' | 'one-shot-effect';
+
+/** 淡入淡出配置 */
+export interface FadeOptions {
+  duration: number;
+  curve: TweenEasing;
+  from: number;
+  to: number;
+  oncomplete: () => void;
+}
 
 /** 音频注册项 */
 export interface SoundRegistry {
@@ -85,15 +94,20 @@ export interface SoundApi extends KnotApi<SoundOptions> {
   musicVolume: number;
   /**
    * 注册音频播放配置信息
-   * @param options 音频播放配置
+   * @param registry 音频播放配置
    */
   register(registry: SoundRegistry): void;
+  /**
+   * 批量注册音频播放配置信息
+   * @param items 音频播放配置列表
+   */
+  registerBatch(...items: SoundRegistry[]): void;
   /**
    * 播放音频
    * @param uri 音频资产标识
    * @returns Promise 包装的序号，<= 0 表示音频实际上未播放；资产加载失败时 reject
    */
-  play(uri: CargoURI): Promise<number>;
+  play(uri: CargoURI, fade?: Partial<FadeOptions>): Promise<number>;
   /**
    * 暂停指定音频播放
    * @param id 会话编号
@@ -142,4 +156,24 @@ export interface SoundApi extends KnotApi<SoundOptions> {
   stopEffect(): void;
   /** 停止所有音乐 */
   stopMusic(): void;
+  /**
+   * 淡入淡出
+   * @param id 会话编号
+   * @param fade 淡变配置
+   * @warn 淡出时如未指定回调，则在完成时会停止该音频
+   */
+  fade(id: number, type: 'in' | 'out', fade: Partial<FadeOptions>): void;
+  /**
+   * 淡入
+   * @param id 会话编号
+   * @param fade 淡入配置
+   */
+  fadeIn(id: number, fade: Partial<FadeOptions>): void;
+  /**
+   * 淡出
+   * @param id 会话编号
+   * @param fade 淡出配置
+   * @warn 淡出时如未指定回调，则在完成时会停止该音频
+   */
+  fadeOut(id: number, fade: Partial<FadeOptions>): void;
 }

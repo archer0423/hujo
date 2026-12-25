@@ -253,7 +253,7 @@ hujo/
 | `native`   | `Native`        | 与原生层双向传递事件                                 | -                               |
 | `pool`     | `Pool`          | 命名对象池、预热、安全水位、同帧延迟回收             | -                               |
 | `sentry`   | `Sentry`        | JS / Promise / Native 错误捕获                       | `access`                        |
-| `sound`    | `Sound`         | 音效、音乐、一次性音效、音量持久化                   | `archive`、`launcher`、`cargo`  |
+| `sound`    | `Sound`         | 音效、音乐、一次性音效、淡入淡出、音量持久化         | `archive`、`launcher`、`cargo`  |
 | `spider`   | `Spider`        | Cocos 运行时数据面板（依赖调试面板实例，原生自动降级） | -                               |
 | `tabular`  | `Tabular`       | List / Dict 配置表解析与查询                         | -                               |
 | `timer`    | `Timer`         | 时钟、延迟、循环、每帧、频次闹钟                     | -                               |

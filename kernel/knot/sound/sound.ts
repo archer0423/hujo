@@ -9,7 +9,7 @@
  *******************************************/
 
 import type { AudioClip } from 'cc';
-import { AudioSource, Layers, Node } from 'cc';
+import { AudioSource, Layers, Node, Tween, tween } from 'cc';
 
 import { Knot } from '../../core/knot';
 import { Now } from '../../skill/datetime';
@@ -20,6 +20,7 @@ import type { CargoURI } from '../cargo/cargo.typings';
 import { ParseCargoURI } from '../cargo/util';
 import type { LauncherApi } from '../launcher/launcher.typings';
 import type {
+  FadeOptions,
   SoundApi,
   SoundOptions,
   SoundRegistry,
@@ -162,12 +163,19 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     if (derivative.type === 'music') {
       derivative.maxInstances = 0; // 音乐会自动挤占当前实例
       derivative.timeAllotted = 0;
+      derivative.loop = registry.loop ?? true;
     }
 
     this.__registry.set(uri, derivative);
   }
 
-  public async play(uri: CargoURI): Promise<number> {
+  public registerBatch(...items: SoundRegistry[]) {
+    for (const item of items) {
+      this.register(item);
+    }
+  }
+
+  public async play(uri: CargoURI, fade?: Partial<FadeOptions>): Promise<number> {
     if (!this.__registry.has(uri)) {
       this.logger.warn(`音频资产未注册 >>> ${uri}`);
       return 0;
@@ -252,8 +260,12 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
           this.cargo.alloc(uri, session.source, 'clip');
           session.source.volume = this.effectVolume * scalar! * 0.01;
           session.source.loop = loop!;
-          session.source.play();
+          session.playing = true;
           session.source.node.once(AudioSource.EventType.ENDED, () => this.stop(session.id), this);
+          if (fade) {
+            this.fadeIn(session.id, fade);
+          }
+          session.source.play();
         }
         break;
       case 'music':
@@ -261,8 +273,12 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
           this.cargo.alloc(uri, session.source, 'clip');
           session.source.volume = this.musicVolume * scalar! * 0.01;
           session.source.loop = loop!;
-          session.source.play();
+          session.playing = true;
           session.source.node.once(AudioSource.EventType.ENDED, () => this.stop(session.id), this);
+          if (fade) {
+            this.fadeIn(session.id, fade);
+          }
+          session.source.play();
         }
         break;
     }
@@ -331,6 +347,43 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     this.__sessions.forEach((s) => {
       this.stop(s.id);
     });
+  }
+
+  public fade(
+    id: number,
+    type: 'in' | 'out',
+    fade: Partial<FadeOptions> & { from?: number; to?: number; oncomplete?: () => void }
+  ) {
+    const session = this.__sessions.get(id);
+    if (session && session.type !== 'one-shot-effect' && session.playing) {
+      const source = session.source;
+      let { duration, curve, from, to, oncomplete } = fade;
+      duration ??= 0.5;
+      curve ??= 'linear';
+      from ??= type === 'in' ? 0 : source.volume;
+      to ??= type === 'in' ? 1 : 0;
+      oncomplete ??= type === 'out' ? () => this.stop(id) : () => {};
+      Tween.stopAllByTarget(source);
+      tween(source)
+        .set({ volume: from })
+        .to(duration, { volume: to }, { easing: curve })
+        .call(() => oncomplete())
+        .start();
+    }
+  }
+
+  public fadeIn(
+    id: number,
+    fade: Partial<FadeOptions> & { from?: number; to?: number; oncomplete?: () => void }
+  ) {
+    this.fade(id, 'in', fade);
+  }
+
+  public fadeOut(
+    id: number,
+    fade: Partial<FadeOptions> & { to?: number; oncomplete?: () => void }
+  ) {
+    this.fade(id, 'out', fade);
   }
 
   // protected
@@ -505,6 +558,8 @@ export class Sound extends Knot<SoundOptions> implements SoundApi {
     const session = typeof arg === 'number' ? this.__sessions.get(arg) : arg;
     if (session) {
       const { id, type, source } = session;
+      Tween.stopAllByTarget(source);
+      session.playing = false;
       if (type === 'one-shot-effect') {
         this.cargo.free(source, `#clip-${id}`);
       } else if (type === 'music') {

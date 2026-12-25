@@ -24,11 +24,11 @@ Sound (Knot, trait='sound', deps=['archive', 'launcher', 'cargo'])
 
 ### 三种音频类型
 
-| 类型 | 节点策略 | 可暂停/停止 | 典型用途 |
-|------|----------|-------------|----------|
-| `music` | 全局单例音源节点 | 是 | 背景音乐，新音乐挤占旧音乐 |
-| `effect` | 池化音源节点（可复用） | 是 | 循环/可控制的普通音效 |
-| `one-shot-effect` | 全局单例音源节点 | 否，自然播完 | 点击音、爆炸音等短促音效 |
+| 类型 | 节点策略 | 可暂停/停止 | 可淡变 | 典型用途 |
+|------|----------|-------------|--------|----------|
+| `music` | 全局单例音源节点 | 是 | 是 | 背景音乐，新音乐挤占旧音乐 |
+| `effect` | 池化音源节点（可复用） | 是 | 是 | 循环/可控制的普通音效 |
+| `one-shot-effect` | 全局单例音源节点 | 否，自然播完 | 否，响度起播即固定 | 点击音、爆炸音等短促音效 |
 
 ### 数据流：register → play → stop
 
@@ -61,7 +61,10 @@ flowchart TD
     ALLOC --> PLAY["按类型播放\n音量 = 主音量 × scalar × 0.01"]
     PLAY --> SID["返回会话 id"]
 
+    PLAY -. "play(uri, fade)" .-> FIN["fadeIn(id, fade)\ntween 直接补间 source.volume\nfrom → to，默认 0 → 1"]
+
     PLAY --> END["ENDED 事件 / one-shot 定时器 / stop()"]
+    FIN --> END
     END --> E["__endSession\n停止音源、cargo.free 释放资产\neffect 节点回池（满则销毁），music 节点销毁\n从 __sessions 删除"]
 ```
 
@@ -71,7 +74,7 @@ flowchart TD
 stateDiagram-v2
     [*] --> Detached
     Detached --> Attached: attach()\n创建存档（静音/音量四字段）\n创建一次性/音效容器/音乐三个节点
-    Attached --> Attached: play/pause/resume/stop\n音量与静音读写存档并同步
+    Attached --> Attached: play/play(fade)/fade/fadeIn/fadeOut\npause/resume/stop\n音量与静音读写存档并同步
     Attached --> Detached: detach()\n保存存档、stopAll\n销毁缓存节点、清空注册表与会话表
     Detached --> [*]
 ```
@@ -81,6 +84,7 @@ stateDiagram-v2
 - **会话池化**：普通音效每次播放从 `__cache` 取节点，结束后归还；超过 `cacheLimit` 直接销毁。一次性音效与音乐因语义固定（并发单实例/全局唯一），复用全局单节点，省去池管理。
 - **音量同步策略**：`effectVolume`/`musicVolume` 写入存档后立即调用 `__syncVolume` 更新所有同类型在播会话的 `source.volume`（`主音量 × 0.01 × scalar × 0.01`）。注意播放时路径只乘一次 0.01（`主音量 × scalar × 0.01`），两条路径结果不一致，调音时需留意。一次性音效经 `playOneShot(clip, scalar)` 播放，不受主音量控制。
 - **静音即停止**：`effectMuted`/`musicMuted` 置真时不仅写存档，还立即停止对应类型的全部会话；`play` 前置检查静音状态，静音期间请求直接返回 0。
+- **淡变直接补间音源音量**：`fade`/`fadeIn`/`fadeOut` 用 cc tween 直接驱动 `AudioSource.volume`，`from`/`to` 是 0–1 的绝对音量而非相对主音量的比例；`fadeOut` 默认在完成后 `stop(id)` 回收会话，`oncomplete` 可接管。一次性音效与未在播的会话会被静默跳过。
 - **注册不可覆盖**：重复 `register` 同一 uri 会被跳过并打 debug 日志，防止运行期配置漂移。
 - **音乐挤占**：`music` 类型注册时强制 `maxInstances = 0`、`timeAllotted = 0`；播放新音乐时自动停止旧音乐，同一首重复播放直接忽略。
 - **持久化自管理**：四个存档键（`sound:effect-muted@b`、`sound:music-muted@b`、`sound:effect-volume@n`、`sound:music-volume@n`）由结点在 `attach` 时自行 `archive.create`，`detach` 时 `save`，业务方无需关心。
@@ -118,6 +122,12 @@ sound.register({
 });
 
 sound.register({ uri: 'audio/sfx-alarm', type: 'effect', loop: true });
+
+// 批量注册
+sound.registerBatch(
+  { uri: 'audio/sfx-alarm', type: 'effect', loop: true },
+  { uri: 'audio/sfx-explosion', type: 'effect', scalar: 0.8 }
+);
 ```
 
 uri 必须是 `audio` 类型的 Cargo 资产标识，否则注册被拒绝并打 warn。
@@ -163,6 +173,36 @@ sound.resumeMusic();
 sound.stopAll(); // 无参数，停止所有非一次性会话
 ```
 
+### 淡入淡出
+
+`play` 可带 `fade` 参数在起播时淡入；已有会话用 `fade` / `fadeIn` / `fadeOut` 直接补间音源音量（cc tween 原生驱动，`from`/`to` 为 0–1 的绝对音量）：
+
+```ts
+// 起播即淡入：0.8 秒线性升到满音量
+const id = await sound.play('audio/bgm-title', { duration: 0.8 });
+
+// 已有会话淡入 / 淡出
+sound.fadeIn(id, { duration: 0.5, curve: 'smooth' });
+sound.fadeOut(id, { duration: 1 }); // 完成后自动 stop(id)
+
+// 淡出途中接管：不停在 0，淡到 0.2 后继续播放（from 省略即当前音量）
+sound.fade(id, 'out', {
+  duration: 0.6,
+  to: 0.2,
+  oncomplete: () => { /* 不 stop，会话继续以 0.2 播放 */ }
+});
+```
+
+**FadeOptions（`play` / `fade` / `fadeIn` / `fadeOut` 的可选项）**
+
+| 字段 | 类型 | 默认 | 说明 |
+|------|------|------|------|
+| `duration` | `number` | `0.5` | 时长（**秒**） |
+| `curve` | `TweenEasing` | `'linear'` | cc 缓动曲线，字符串或自定义函数 |
+| `from` | `number` | 淡入 `0` / 淡出当前音量 | 起始绝对音量（0–1） |
+| `to` | `number` | 淡入 `1` / 淡出 `0` | 目标绝对音量（0–1） |
+| `oncomplete` | `() => void` | 淡出 `stop(id)` | 完成回调；自定义时需自行负责停止 |
+
 ### 音量与静音
 
 ```ts
@@ -193,7 +233,13 @@ muteButton.on('click', () => {
 
 ```ts
 async function enterScene(name: string) {
-  sound.play(`audio/bgm-${name}`); // 新音乐自动挤占旧音乐，同曲重复播放被忽略
+  // 新音乐自动挤占旧音乐（硬停），同曲重复播放被忽略
+  sound.play(`audio/bgm-${name}`);
+}
+
+// 想要淡入听感：
+async function enterScene(name: string) {
+  await sound.play(`audio/bgm-${name}`, { duration: 1, curve: 'smooth' });
 }
 ```
 
@@ -222,6 +268,10 @@ volumeSlider.value = sound.musicVolume;
 ## 注意事项
 
 - **播放前必须注册**：未注册的 uri 调用 `play` 只打 warn 并返回 0，不会抛错。
+- **`fade` 只对 `effect` / `music` 会话生效**：一次性音效响度起播即固定，`play` 的 `fade` 参数对它无效（静默忽略）；未在播（无 `playing`）的会话同样被静默跳过，不抛错。
+- **`fade` 的 `from`/`to` 是绝对音量**：直接写 `AudioSource.volume`（0–1），不是相对主音量的比例；淡入默认 0→1，若主音量不是 100，淡入终点会高于实际听感基准，需要精确时用 `to` 显式指定。
+- **淡变途中改主音量会打断淡变**：`effectVolume`/`musicVolume` 的热同步直接覆盖 `source.volume`，进行中的淡变被拉回新基准；淡变完成后再调主音量不受影响。
+- **`fadeOut` 默认完成后回收会话**：自定义 `oncomplete` 时需自行 `stop`，否则会话与节点一直占用。
 - **一次性音效无法停止**：`one-shot-effect` 用 `playOneShot` 播放，`pause`/`resume`/`stop`/`stopAll` 对它无效，只能等时长到期由定时器自动回收；静音也不会中断已在播的一次性实例。
 - **音量热同步不覆盖一次性音效**：`effectVolume` 只影响 `effect` 类型会话；一次性音效的响度在播放时由 `scalar` 固定。
 - **`play` 返回 0 的多种含义**：未注册、对应通道静音、超实例上限、命中频率限制、音乐重复播放、加载失败——均静默返回 0（加载失败是 reject，其余是 resolve 0），需要按返回值判断是否真的播了。
