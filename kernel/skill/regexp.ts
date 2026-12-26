@@ -384,7 +384,7 @@ export function IsIdCardStrict(idCard: string): boolean {
  * @param url - URL地址
  * @returns 是否为有效的URL地址
  */
-export function IsUrl(url: string): boolean {
+export function IsValidURL(url: string): boolean {
   EXPRESSIONS.URL.lastIndex = 0;
   return EXPRESSIONS.URL.test(url);
 }
