@@ -47,7 +47,7 @@ export function isThenable(value: unknown): value is PromiseLike<unknown> {
  * @param kind 动作种类（exit / action / entry），用于报错定位
  * @throws 动作返回 Promise 时抛出
  */
-export function runSync<S extends string, E extends string, C extends object>(
+export function runSyncAction<S extends string, E extends string, C extends object>(
   fn: SyncAction<S, E, C> | undefined,
   kind: string,
   context: C,

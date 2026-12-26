@@ -15,7 +15,7 @@
  */
 
 import type { Listener, SendOptions, SyncMachineConfig, SyncTransition } from './fsm.typings';
-import { candidates, emitTransition, runSync } from './fsm.util';
+import { candidates, emitTransition, runSyncAction } from './fsm.util';
 
 /**
  * 同步状态机。
@@ -136,12 +136,12 @@ export class SyncStateMachine<S extends string, E extends string, C extends obje
     const changed = to !== from;
     try {
       if (changed) {
-        runSync(def.exit, 'exit', this.__context, event, from, to);
+        runSyncAction(def.exit, 'exit', this.__context, event, from, to);
         this.__state = to;
       }
-      runSync(chosen.action, 'action', this.__context, event, from, to);
+      runSyncAction(chosen.action, 'action', this.__context, event, from, to);
       if (changed) {
-        runSync(this.__config.states[to].entry, 'entry', this.__context, event, from, to);
+        runSyncAction(this.__config.states[to].entry, 'entry', this.__context, event, from, to);
       }
     } catch (err) {
       this.__state = from; // 只回滚状态指针，已执行的副作用不撤销
