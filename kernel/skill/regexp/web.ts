@@ -15,7 +15,7 @@ const EXPRESSIONS = {
   EXTRACT_URLS: /https?:\/\/[^\s/$.?#].[^\s]*/gi,
   /** 正则：HTML标签 */
   HTML_TAG: /<[^>]+>/g
-};
+} as const;
 
 /**
  * 校验URL地址

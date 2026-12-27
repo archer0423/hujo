@@ -149,6 +149,7 @@ export * from './skill/regexp/network';
 export * from './skill/regexp/password';
 export * from './skill/regexp/phone';
 export * from './skill/regexp/types';
+export * from './skill/regexp/web';
 export * from './skill/stateful';
 export * from './skill/tabbed';
 export * from './skill/watch';

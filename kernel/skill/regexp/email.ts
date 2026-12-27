@@ -13,7 +13,7 @@ const EXPRESSIONS = {
   EMAIL: /^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)+$/,
   /** 正则：邮箱提取（提取用，需 g 标志） */
   EXTRACT_EMAILS: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g
-};
+} as const;
 
 /**
  * 提取字符串中的邮箱地址

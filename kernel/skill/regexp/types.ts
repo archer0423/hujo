@@ -19,7 +19,7 @@ const EXPRESSIONS = {
   POSITIVE_INTEGER: /^[1-9]\d*$/,
   /** 正则：非负整数 */
   NON_NEGATIVE_INTEGER: /^\d+$/
-};
+} as const;
 
 /**
  * 校验字符串是否为纯数字（仅 0-9，不含符号与小数点）
