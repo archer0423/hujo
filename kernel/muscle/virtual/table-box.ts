@@ -18,7 +18,7 @@ import type { TableView } from './table-view';
  * 创建虚拟表格
  * @param options 配置
  */
-export function TableBox<T extends TableView>(options: TableBoxOptions<T>) {
+export function TableBox<V extends TableView<any>>(options: TableBoxOptions<V>): V {
   const { viewport, tableview } = options;
   if (!viewport.getComponent(UITransform)) {
     throw 'viewport 必须挂载 UITransform 组件';

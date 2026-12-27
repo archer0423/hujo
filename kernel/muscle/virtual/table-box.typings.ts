@@ -10,13 +10,14 @@
 
 import type { Constructor } from 'cc';
 
-import type { ListBoxOptions } from './list-box.typings';
+import type { ListBoxOptions, ListViewData } from './list-box.typings';
 import type { TableView } from './table-view';
 
 /** 虚拟表格配置 */
-export interface TableBoxOptions<T extends TableView> extends Omit<ListBoxOptions<T>, 'listview'> {
+export interface TableBoxOptions<V extends TableView<any> = TableView<any>, T = ListViewData<V>>
+  extends Omit<ListBoxOptions<V, T>, 'listview'> {
   /** 虚拟表格组件 */
-  tableview: Constructor<T>;
+  tableview: Constructor<V>;
   /**
    * 子项增长方向
    * @tip 正方向（forward）：水平组件从上到下填满一列，垂直组件从左到右填满一行；反方向（backward）则相反

@@ -14,12 +14,15 @@ import type { CargoGuiURI } from '../../knot/gui/gui.typings';
 import type { ListItem } from './list-item';
 import type { ListView } from './list-view';
 
+/** 从虚拟列表组件中提取数据类型 */
+export type ListViewData<V> = V extends ListView<infer T> ? T : any;
+
 /** 虚拟列表配置 */
-export interface ListBoxOptions<V extends ListView> {
+export interface ListBoxOptions<V extends ListView<any> = ListView<any>, T = ListViewData<V>> {
   /** 虚拟列表组件 */
   listview: Constructor<V>;
   /** 模板 */
-  templates: Record<CargoGuiURI, Constructor<ListItem>>;
+  templates: Record<CargoGuiURI, Constructor<ListItem<T>>>;
   /** 类型 */
   type: 'vertical' | 'horizontal';
   /** 方向 */

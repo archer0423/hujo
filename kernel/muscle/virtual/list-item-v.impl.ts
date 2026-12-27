@@ -18,7 +18,7 @@ const { ccclass } = _decorator;
  * 垂直虚拟列表子项
  */
 @ccclass('VerticalListItem')
-export abstract class VerticalListItem extends ListItem {
+export abstract class VerticalListItem<T = any> extends ListItem<T> {
   /** 获取真实尺寸 */
   public override getMeasuredSize(): number {
     return this.node.getComponent(UITransform)!.height;

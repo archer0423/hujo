@@ -20,7 +20,7 @@ const { ccclass } = _decorator;
  * 垂直反向虚拟列表组件
  */
 @ccclass('VerticalBackwardListView')
-export abstract class VerticalBackwardListView extends ListView {
+export abstract class VerticalBackwardListView<T = any> extends ListView<T> {
   protected override _prepare(): void {
     const [ps] = this._options.paddings!;
     const { width: vw, height: vh } = this._vui;

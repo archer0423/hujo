@@ -18,7 +18,7 @@ import type { TreeView } from './tree-view';
  * 创建虚拟树形视图
  * @param options 配置
  */
-export function TreeBox<T extends TreeView>(options: TreeBoxOptions<T>) {
+export function TreeBox<V extends TreeView<any>>(options: TreeBoxOptions<V>): V {
   const { viewport, treeview } = options;
   if (!viewport.getComponent(UITransform)) {
     throw 'viewport 必须挂载 UITransform 组件';

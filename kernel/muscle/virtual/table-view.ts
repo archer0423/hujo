@@ -23,7 +23,7 @@ const { ccclass } = _decorator;
  * @tip 在虚拟列表的基础上按行/列分组，主轴方向排列行/列，交叉轴方向排列行/列内的子项
  */
 @ccclass('TableView')
-export abstract class TableView extends ListView {
+export abstract class TableView<T = any> extends ListView<T> {
   // public
 
   /** 单行或单列承载的子项数量 */
@@ -66,8 +66,8 @@ export abstract class TableView extends ListView {
   // protected
 
   /** 配置 */
-  protected get _tableOptions(): TableBoxOptions<this> {
-    return this._options as unknown as TableBoxOptions<this>;
+  protected get _tableOptions(): TableBoxOptions<this, T> {
+    return this._options as unknown as TableBoxOptions<this, T>;
   }
 
   /** 单行或单列承载的子项数量 */
@@ -348,7 +348,7 @@ export abstract class TableView extends ListView {
     index: number,
     size: number,
     anchor: number,
-    horizontal: boolean,
+    horizontal: boolean
   ): number {
     const perLine = this._perLine;
     // const line = Math.floor(index / perLine);

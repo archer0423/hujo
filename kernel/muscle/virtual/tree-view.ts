@@ -25,11 +25,11 @@ const { ccclass } = _decorator;
  * @tip 将树的可见部分扁平化为行数组，复用虚拟列表的滚动、复用与测量能力
  */
 @ccclass('TreeView')
-export class TreeView extends VerticalForwardListView {
+export class TreeView<T = any> extends VerticalForwardListView<any> {
   // public
 
   /** 根节点 */
-  public get roots(): readonly TreeNode[] {
+  public get roots(): readonly TreeNode<T>[] {
     return this._roots;
   }
 
@@ -38,7 +38,7 @@ export class TreeView extends VerticalForwardListView {
    * @param data 根节点
    * @param keepScroll 是否保持滚动位置
    */
-  public override sync(data: TreeNode[], keepScroll: boolean = false): void {
+  public override sync(data: TreeNode<T>[], keepScroll: boolean = false): void {
     // 基类加载完成后会以当前行数据回灌 sync，此时按行同步，避免把行当作树节点
     if ((data as unknown) === this._data) {
       super.sync(data, keepScroll);
@@ -54,7 +54,7 @@ export class TreeView extends VerticalForwardListView {
    * 追加根节点
    * @param items 节点
    */
-  public override append(...items: TreeNode[]): void {
+  public override append(...items: TreeNode<T>[]): void {
     this._roots.push(...items);
     this._initExpand(items, 0);
     this._applyRows(true);
@@ -79,7 +79,7 @@ export class TreeView extends VerticalForwardListView {
    * @param index 插入索引
    * @param items 节点
    */
-  public override insert(index: number, ...items: TreeNode[]): void {
+  public override insert(index: number, ...items: TreeNode<T>[]): void {
     this._roots.splice(index, 0, ...items);
     this._initExpand(items, 0);
     this._applyRows(true);
@@ -135,7 +135,7 @@ export class TreeView extends VerticalForwardListView {
 
   /** 展开全部 */
   public expandAll(): void {
-    const walk = (nodes: TreeNode[]): void => {
+    const walk = (nodes: TreeNode<T>[]): void => {
       for (const node of nodes) {
         if (node.children?.length) {
           this._expanded.add(node.key ?? node);
@@ -159,7 +159,7 @@ export class TreeView extends VerticalForwardListView {
    */
   public expandToDepth(depth: number): void {
     this._expanded.clear();
-    const walk = (nodes: TreeNode[], d: number): void => {
+    const walk = (nodes: TreeNode<T>[], d: number): void => {
       for (const node of nodes) {
         if (!node.children?.length) {
           continue;
@@ -197,12 +197,14 @@ export class TreeView extends VerticalForwardListView {
   // protected
 
   /** 配置 */
-  protected get _treeOptions(): TreeBoxOptions<this> {
-    return this._options as unknown as TreeBoxOptions<this>;
+  protected get _treeOptions(): TreeBoxOptions<this, T> {
+    return this._options as unknown as TreeBoxOptions<this, T>;
   }
 
   /** 根节点 */
-  protected _roots: TreeNode[] = [];
+  protected _roots: TreeNode<T>[] = [];
+  /** 可见行数据 */
+  protected override _data: TreeRow<T>[] = [];
   /** 已展开的节点键 */
   protected _expanded: Set<unknown> = new Set();
   /** 已初始化过展开状态的节点键 */
@@ -217,7 +219,7 @@ export class TreeView extends VerticalForwardListView {
   }
 
   protected override _getEstimatedSize(index: number): number {
-    const row = this._data[index] as TreeRow | undefined;
+    const row = this._data[index];
     const { estimate, estimatedItemSize } = this._treeOptions;
     if (row && estimate) {
       const size = estimate(row);
@@ -229,9 +231,9 @@ export class TreeView extends VerticalForwardListView {
   }
 
   protected override _obtainNode(index: number): Node {
-    const row = this._data[index] as TreeRow;
+    const row = this._data[index];
     const node = this._obtainNodeByUri(this._getTemplateUri(row));
-    const item = node.getComponent(TreeItem);
+    const item = node.getComponent(TreeItem) as TreeItem<T> | null;
     if (item) {
       item.tree = this;
     }
@@ -242,7 +244,7 @@ export class TreeView extends VerticalForwardListView {
    * 获取行对应的模板资源标识
    * @param row 行
    */
-  protected _getTemplateUri(row: TreeRow): CargoGuiURI {
+  protected _getTemplateUri(row: TreeRow<T>): CargoGuiURI {
     const { template, templates } = this._treeOptions;
     const uri = template?.(row) ?? (GetOwnKeys(templates)[0] as CargoGuiURI);
     if (!templates[uri]) {
@@ -252,18 +254,26 @@ export class TreeView extends VerticalForwardListView {
   }
 
   /** 将树展开为可见行 */
-  protected _flatten(): TreeRow[] {
-    const rows: TreeRow[] = [];
+  protected _flatten(): TreeRow<T>[] {
+    const rows: TreeRow<T>[] = [];
     this._indexByKey.clear();
 
-    const walk = (nodes: TreeNode[], depth: number, parent: TreeRow | null): void => {
+    const walk = (nodes: TreeNode<T>[], depth: number, parent: TreeRow<T> | null): void => {
       for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
         const key = node.key ?? node;
         const children = node.children ?? [];
         const hasChildren = children.length > 0;
         const expanded = hasChildren && this._expanded.has(key);
-        const row: TreeRow = { node, key, depth, siblingIndex: i, parent, hasChildren, expanded };
+        const row: TreeRow<T> = {
+          node,
+          key,
+          depth,
+          siblingIndex: i,
+          parent,
+          hasChildren,
+          expanded
+        };
         this._indexByKey.set(key, rows.length);
         rows.push(row);
         if (expanded) {
@@ -284,7 +294,7 @@ export class TreeView extends VerticalForwardListView {
   protected _applyRows(keepScroll: boolean = true, anchorKey?: unknown): void {
     const prevSizes = new Map<unknown, number>();
     for (let i = 0; i < this._data.length; i++) {
-      const row = this._data[i] as TreeRow;
+      const row = this._data[i];
       if (row && this._itemSizes[i] !== undefined) {
         prevSizes.set(row.key, this._itemSizes[i]);
       }
@@ -327,7 +337,7 @@ export class TreeView extends VerticalForwardListView {
    * @param nodes 节点
    * @param depth 深度
    */
-  protected _initExpand(nodes: TreeNode[], depth: number): void {
+  protected _initExpand(nodes: TreeNode<T>[], depth: number): void {
     const initDepth = this._treeOptions.initExpandDepth ?? 0;
     for (const node of nodes) {
       const key = node.key ?? node;
@@ -357,7 +367,7 @@ export class TreeView extends VerticalForwardListView {
    * 遗忘节点及其后代的展开状态
    * @param node 节点
    */
-  private _forget(node: TreeNode): void {
+  private _forget(node: TreeNode<T>): void {
     const key = node.key ?? node;
     this._expanded.delete(key);
     this._seen.delete(key);

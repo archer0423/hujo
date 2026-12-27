@@ -20,7 +20,7 @@ const { ccclass } = _decorator;
  * 水平正向虚拟列表组件
  */
 @ccclass('HorizontalForwardListView')
-export abstract class HorizontalForwardListView extends ListView {
+export abstract class HorizontalForwardListView<T = any> extends ListView<T> {
   protected override _prepare(): void {
     const [ps, pe] = this._options.paddings!;
     const { width: vw, height: vh } = this._vui;

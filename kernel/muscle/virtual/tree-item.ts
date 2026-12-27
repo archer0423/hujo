@@ -21,15 +21,15 @@ const { ccclass } = _decorator;
  * @tip 必须挂在模板根节点上
  */
 @ccclass('TreeItem')
-export abstract class TreeItem extends VerticalListItem {
+export abstract class TreeItem<T = any> extends VerticalListItem<TreeRow<T>> {
   /** 所属树形视图（绑定节点时注入） */
-  public tree!: TreeView;
+  public tree!: TreeView<T>;
   /** 当前行 */
-  public row!: TreeRow;
+  public row!: TreeRow<T>;
 
-  public override sync(data: any, index: number): void {
+  public override sync(data: TreeRow<T>, index: number): void {
     this.index = index;
-    this.row = data as TreeRow;
+    this.row = data;
     this.onSync(this.row);
   }
 
@@ -37,7 +37,7 @@ export abstract class TreeItem extends VerticalListItem {
    * 根据行数据刷新表现（缩进、箭头、展开态等）
    * @param row 行
    */
-  public abstract onSync(row: TreeRow): void;
+  public abstract onSync(row: TreeRow<T>): void;
 
   /** 切换展开状态（供模板内按钮直接调用） */
   public toggle(): void {

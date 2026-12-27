@@ -28,14 +28,14 @@ const { ccclass } = _decorator;
  * 虚拟列表组件
  */
 @ccclass('ListView')
-export abstract class ListView extends Muscle {
+export abstract class ListView<T = any> extends Muscle {
   // public
 
   /**
    * 同步数据
    * @param data 数据
    */
-  public sync(data: any[], keepScroll: boolean = false): void {
+  public sync(data: T[], keepScroll: boolean = false): void {
     this._prepare();
 
     const prevOffset = this._scrollOffset;
@@ -65,7 +65,7 @@ export abstract class ListView extends Muscle {
    * 添加数据
    * @param items 数据
    */
-  public append(...items: any[]) {
+  public append(...items: T[]) {
     this._data.push(...items);
     this.refresh();
   }
@@ -84,7 +84,7 @@ export abstract class ListView extends Muscle {
    * @param index 插入索引
    * @param items 数据项
    */
-  public insert(index: number, ...items: any[]) {
+  public insert(index: number, ...items: T[]) {
     this._data.splice(index, 0, ...items);
     this.refresh();
   }
@@ -140,8 +140,8 @@ export abstract class ListView extends Muscle {
               this._scrollOffset = t!.offset;
               this._velocity = 0;
               this._refreshVisible(false);
-            },
-          },
+            }
+          }
         )
         .start();
     }
@@ -198,7 +198,7 @@ export abstract class ListView extends Muscle {
   // protected
 
   /** 配置 */
-  protected readonly _options!: ListBoxOptions<this>;
+  protected readonly _options!: ListBoxOptions<this, T>;
   /** 视窗节点 */
   protected _viewport!: Node;
   /** 内容节点 */
@@ -226,7 +226,7 @@ export abstract class ListView extends Muscle {
   /** 子项位置记录 */
   protected _itemLocs: number[] = [];
   /** 数据 */
-  protected _data: any[] = [];
+  protected _data: T[] = [];
   /** 上次触摸点 */
   protected _lastTouch!: [number, number];
 
@@ -414,7 +414,7 @@ export abstract class ListView extends Muscle {
       }
 
       if (isNewBind || forceBind) {
-        const comp = node.getComponent(ListItem);
+        const comp = node.getComponent(ListItem) as ListItem<T> | null;
         if (comp) {
           comp.index = i;
           comp.sync(this._data[i], i);
