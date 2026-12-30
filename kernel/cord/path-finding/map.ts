@@ -21,7 +21,10 @@ export class PFMap {
   // public
 
   /** 传入 agent 类时使用该寻路代理; 未传时按 cfg.algorithm 选择默认实现 */
-  public constructor(public readonly cfg: PFMapConfig, agent?: Constructor<PFAgent>) {
+  public constructor(
+    public readonly cfg: PFMapConfig,
+    agent?: Constructor<PFAgent>
+  ) {
     const Agent =
       agent ?? (cfg.algorithm === 'bidirectional' ? PFBidirectionalAgent : PFAStarAgent);
     this.agent = new Agent(cfg);
@@ -60,6 +63,11 @@ export class PFMap {
   /** 相邻网格 */
   public neighbours(row: number, col: number): PFGrid[] {
     return this.agent.neighbours(row, col);
+  }
+
+  /** 可通过的相邻网格 */
+  public neighboursPassable(row: number, col: number) {
+    return this.agent.neighbours(row, col, true);
   }
 
   /** 寻路代理 */

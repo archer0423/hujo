@@ -22,8 +22,22 @@ export abstract class PFAgent {
     this.__diagonalFactor = _cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
     this._offsets =
       _cfg.directional === 4
-        ? [[0, 1], [0, -1], [-1, 0], [1, 0]]
-        : [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+        ? [
+            [0, 1],
+            [0, -1],
+            [-1, 0],
+            [1, 0],
+          ]
+        : [
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+            [-1, -1],
+            [-1, 1],
+            [1, -1],
+            [1, 1],
+          ];
     // 非正数或非法权重按普通地面 1 处理, 避免零权重把全图启发值打成 0
     let minWeight = Infinity;
     for (const grid of _cfg.grids) {
@@ -73,27 +87,32 @@ export abstract class PFAgent {
   }
 
   /** 相邻网格 */
-  public neighbours(row: number, col: number): PFGrid[] {
+  public neighbours(row: number, col: number, passableDetection: boolean = false): PFGrid[] {
     const grids: PFGrid[] = [];
     switch (this._cfg.directional) {
       case 4:
-        this.__neighbours(row, col + 1, grids); // 上
-        this.__neighbours(row, col - 1, grids); // 下
-        this.__neighbours(row - 1, col, grids); // 左
-        this.__neighbours(row + 1, col, grids); // 右
+        this.__neighbours(row, col + 1, passableDetection, grids); // 上
+        this.__neighbours(row, col - 1, passableDetection, grids); // 下
+        this.__neighbours(row - 1, col, passableDetection, grids); // 左
+        this.__neighbours(row + 1, col, passableDetection, grids); // 右
         break;
       case 8:
-        this.__neighbours(row - 1, col, grids); // 上
-        this.__neighbours(row + 1, col, grids); // 下
-        this.__neighbours(row, col - 1, grids); // 左
-        this.__neighbours(row, col + 1, grids); // 右
-        this.__neighbours(row - 1, col - 1, grids); // 左上
-        this.__neighbours(row - 1, col + 1, grids); // 右上
-        this.__neighbours(row + 1, col - 1, grids); // 左下
-        this.__neighbours(row + 1, col + 1, grids); // 右下
+        this.__neighbours(row - 1, col, passableDetection, grids); // 上
+        this.__neighbours(row + 1, col, passableDetection, grids); // 下
+        this.__neighbours(row, col - 1, passableDetection, grids); // 左
+        this.__neighbours(row, col + 1, passableDetection, grids); // 右
+        this.__neighbours(row - 1, col - 1, passableDetection, grids); // 左上
+        this.__neighbours(row - 1, col + 1, passableDetection, grids); // 右上
+        this.__neighbours(row + 1, col - 1, passableDetection, grids); // 左下
+        this.__neighbours(row + 1, col + 1, passableDetection, grids); // 右下
         break;
     }
     return grids;
+  }
+
+  /** 可通过的相邻网格 */
+  public neighboursPassable(row: number, col: number) {
+    return this.neighbours(row, col, true);
   }
 
   /** 寻路 */
@@ -170,10 +189,10 @@ export abstract class PFAgent {
   // private
 
   /** 收集相邻网格 */
-  private __neighbours(row: number, col: number, grids: PFGrid[]) {
-    if (!this.isOutOfBounds(row, col)) {
-      grids.push(this.gridAt(row, col));
-    }
+  private __neighbours(row: number, col: number, passableDetection: boolean, grids: PFGrid[]) {
+    if (this.isOutOfBounds(row, col)) return;
+    if (passableDetection && !this.passable(row, col)) return;
+    grids.push(this.gridAt(row, col));
   }
 
   /** 启发函数的对角折扣系数, 构造时算一次, 避免每节点分支 */
