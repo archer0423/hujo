@@ -23,11 +23,13 @@ export abstract class PFAgent {
     protected readonly _cfg: Pick<PF_MapConfig, 'rows' | 'cols' | 'grids' | 'directional'>
   ) {
     this._diagonalFactor = _cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
+    // 非正数或非法权重按普通地面 1 处理, 避免零权重把全图启发值打成 0
     let minWeight = Infinity;
     for (const grid of _cfg.grids) {
-      if (grid[2] === 1 && grid[4] < minWeight) minWeight = grid[4];
+      const w = grid[4];
+      if (grid[2] === 1 && Number.isFinite(w) && w > 0 && w < minWeight) minWeight = w;
     }
-    this._minWeight = Math.max(0, isFinite(minWeight) ? minWeight : 1);
+    this._minWeight = isFinite(minWeight) ? minWeight : 1;
   }
 
   public contains(row: number, col: number): boolean {
@@ -185,8 +187,8 @@ export abstract class PFAgent {
         const diagonal = nb[0] !== cr && nb[1] !== cc;
         // 禁止贴墙角斜穿: 对角步要求两个相邻直角格都可通行
         if (diagonal && (!this.passable(cr, nb[1]) || !this.passable(nb[0], cc))) continue;
-        // 权重为格子代价倍率, 负数下限到 0, 非法值按普通地面 1
-        const weight = Number.isFinite(nb[4]) ? Math.max(0, nb[4]) : 1;
+        // 权重为格子代价倍率, 非正数或非法值按普通地面 1
+        const weight = Number.isFinite(nb[4]) && nb[4] > 0 ? nb[4] : 1;
         const stepCost = (diagonal ? Math.SQRT2 : 1) * weight;
         const ng = g[cur] + stepCost;
         if (ng < g[nk]) {
