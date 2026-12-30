@@ -1,0 +1,207 @@
+/*******************************************
+ * ██╗  ██╗ ██╗   ██╗      ██╗  ██████╗
+ * ██║  ██║ ██║   ██║      ██║ ██╔═══██╗
+ * ███████║ ██║   ██║      ██║ ██║   ██║
+ * ██╔══██║ ██║   ██║ ██   ██║ ██║   ██║
+ * ██║  ██║ ╚██████╔╝ ╚█████╔╝ ╚██████╔╝
+ * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
+ * Copyright (c) 2026 archer0423
+ *******************************************/
+
+import { PF_Grid, PF_MapConfig } from './typings';
+
+/**
+ * 寻路代理
+ */
+export abstract class PFAgent {
+  /** 启发函数的对角折扣系数, 构造时算一次, 避免每节点分支 */
+  protected readonly _diagonalFactor: number;
+  /** 全图最小格子权重, 用于缩放启发值; 权重变动后需重新构造 */
+  protected readonly _minWeight: number;
+
+  public constructor(
+    protected readonly _cfg: Pick<PF_MapConfig, 'rows' | 'cols' | 'grids' | 'directional'>
+  ) {
+    this._diagonalFactor = _cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
+    let minWeight = Infinity;
+    for (const grid of _cfg.grids) {
+      if (grid[2] === 1 && grid[4] < minWeight) minWeight = grid[4];
+    }
+    this._minWeight = Math.max(0, isFinite(minWeight) ? minWeight : 1);
+  }
+
+  public contains(row: number, col: number): boolean {
+    return row < 0 || row >= this._cfg.rows || col < 0 || col >= this._cfg.cols;
+  }
+
+  public gridAt(row: number, col: number): PF_Grid {
+    if (this.contains(row, col)) {
+      throw new Error('超出边界啦~');
+    }
+    return this._cfg.grids[row * this._cfg.cols + col];
+  }
+
+  public passable(row: number, col: number) {
+    return this.gridAt(row, col)[2] === 1;
+  }
+
+  public hidden(row: number, col: number) {
+    return this.gridAt(row, col)[3] === 0;
+  }
+
+  public transparent(row: number, col: number) {
+    return this.gridAt(row, col)[3] === 1;
+  }
+
+  public visible(row: number, col: number) {
+    return this.gridAt(row, col)[3] === 2;
+  }
+
+  public weight(row: number, col: number) {
+    return this.gridAt(row, col)[4];
+  }
+
+  public neighbours(row: number, col: number): PF_Grid[] {
+    const grids: PF_Grid[] = [];
+    switch (this._cfg.directional) {
+      case 4:
+        this.__neighbours(row, col + 1, grids); // 上
+        this.__neighbours(row, col - 1, grids); // 下
+        this.__neighbours(row - 1, col, grids); // 左
+        this.__neighbours(row + 1, col, grids); // 右
+        break;
+      case 8:
+        this.__neighbours(row - 1, col, grids); // 上
+        this.__neighbours(row + 1, col, grids); // 下
+        this.__neighbours(row, col - 1, grids); // 左
+        this.__neighbours(row, col + 1, grids); // 右
+        this.__neighbours(row - 1, col - 1, grids); // 左上
+        this.__neighbours(row - 1, col + 1, grids); // 右上
+        this.__neighbours(row + 1, col - 1, grids); // 左下
+        this.__neighbours(row + 1, col + 1, grids); // 右下
+        break;
+    }
+    return grids;
+  }
+
+  public canArrive(start: PF_Grid, end: PF_Grid): boolean {
+    return this.find(start, end) !== null;
+  }
+
+  /**
+   * 启发函数: 到终点的可采纳下界 (不高于实际代价)。
+   * 直线步代价 1、对角步代价 √2:
+   * - 4 方向: 不能斜走, 对角位移只能拆成两段直步, 最短即 dr + dc,
+   *   故取曼哈顿距离, 对角系数 0。
+   * - 8 方向: 先斜走 min(dr, dc) 步覆盖对角, 再直走 |dr - dc| 步。
+   *   对角若用直步需 2 步, 用斜步仅 √2 步, 每步省 2 - √2,
+   *   故在曼哈顿基础上折扣 (2 - √2) * min(dr, dc), 即八度距离。
+   * 权重: 每步代价 = 方向基础代价 × 格子权重, 最小权重为 minWeight,
+   * 因此实际代价不低于 (无权重下界 × minWeight), 启发值乘上它仍可采纳。
+   * 权重 >= 1 时实际步代价不低于上述下界, 可采纳 → 保证最优。
+   */
+  protected heuristic(row: number, col: number, end: PF_Grid, minWeight = 1): number {
+    const dr = Math.abs(row - end[0]);
+    const dc = Math.abs(col - end[1]);
+    const diagonal = dr < dc ? dr : dc;
+    return (dr + dc + this._diagonalFactor * diagonal) * minWeight;
+  }
+
+  public find(start: PF_Grid, end: PF_Grid): PF_Grid[] | null {
+    if (!this.passable(start[0], start[1]) || !this.passable(end[0], end[1])) {
+      return null;
+    }
+
+    const { rows, cols, grids } = this._cfg;
+    const minWeight = this._minWeight;
+    const startKey = start[0] * cols + start[1];
+    const endKey = end[0] * cols + end[1];
+    if (startKey === endKey) {
+      return [grids[startKey]];
+    }
+
+    const g = new Float64Array(rows * cols).fill(Infinity);
+    const parent = new Int32Array(rows * cols).fill(-1);
+    const closed = new Uint8Array(rows * cols);
+    // 开放列表: 按入堆时的 f 快照排序的小顶堆, 重复项靠 closed 惰性跳过
+    const hk: number[] = [];
+    const hf: number[] = [];
+    const push = (k: number, f: number) => {
+      let i = hk.length;
+      hk.push(k);
+      hf.push(f);
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (hf[p] <= f) break;
+        hk[i] = hk[p];
+        hf[i] = hf[p];
+        i = p;
+      }
+      hk[i] = k;
+      hf[i] = f;
+    };
+    const pop = (): number => {
+      const top = hk[0];
+      const k = hk[hk.length - 1];
+      const f = hf[hf.length - 1];
+      const n = hk.length - 1;
+      hk.pop();
+      hf.pop();
+      if (n > 0) {
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1;
+          const r = l + 1;
+          const s = r < n && hf[r] < hf[l] ? r : l;
+          if (s >= n || hf[s] >= f) break;
+          hk[i] = hk[s];
+          hf[i] = hf[s];
+          i = s;
+        }
+        hk[i] = k;
+        hf[i] = f;
+      }
+      return top;
+    };
+
+    g[startKey] = 0;
+    push(startKey, this.heuristic(start[0], start[1], end, minWeight));
+    while (hk.length) {
+      const cur = pop();
+      if (closed[cur]) continue;
+      closed[cur] = 1;
+      if (cur === endKey) {
+        const path: PF_Grid[] = [];
+        for (let k = cur; k !== -1; k = parent[k]) {
+          path.push(grids[k]);
+        }
+        return path.reverse();
+      }
+      const cr = (cur / cols) | 0;
+      const cc = cur % cols;
+      for (const nb of this.neighbours(cr, cc)) {
+        const nk = nb[0] * cols + nb[1];
+        if (!nb[2] || closed[nk]) continue; // 不可通行 / 已在关闭列表
+        const diagonal = nb[0] !== cr && nb[1] !== cc;
+        // 禁止贴墙角斜穿: 对角步要求两个相邻直角格都可通行
+        if (diagonal && (!this.passable(cr, nb[1]) || !this.passable(nb[0], cc))) continue;
+        // 权重为格子代价倍率, 负数下限到 0, 非法值按普通地面 1
+        const weight = Number.isFinite(nb[4]) ? Math.max(0, nb[4]) : 1;
+        const stepCost = (diagonal ? Math.SQRT2 : 1) * weight;
+        const ng = g[cur] + stepCost;
+        if (ng < g[nk]) {
+          g[nk] = ng;
+          parent[nk] = cur;
+          push(nk, ng + this.heuristic(nb[0], nb[1], end, minWeight));
+        }
+      }
+    }
+    return null; // 不可达
+  }
+
+  private __neighbours(row: number, col: number, grids: PF_Grid[]) {
+    if (!this.contains(row, col)) {
+      grids.push(this.gridAt(row, col));
+    }
+  }
+}
