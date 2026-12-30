@@ -51,10 +51,10 @@ export class RNG {
   }
 
   /**
-   * 随机指定范围内的数
-   * @param min - 最小值（有限数，内部按 Math.trunc 截断；超出安全整数范围可能导致精度丢失）
-   * @param max - 最大值（有限数，内部按 Math.trunc 截断；超出安全整数范围可能导致精度丢失）
-   * @returns min 到 max 之间的随机浮点数
+   * 随机指定范围内的数（不校验有限性，数值按原样参与计算）
+   * @param min - 最小值；min > max 时自动交换
+   * @param max - 最大值；min > max 时自动交换
+   * @returns [min, max) 之间的随机浮点数
    */
   public randomFromTo(min: number, max: number): number {
     if (min > max) {
@@ -122,8 +122,8 @@ export class RNG {
 
   /**
    * 随机颜色值（大写十六进制）
-   * @param channels 通道数，3 为 RGB，4 为 ARGB
-   * @returns 3 通道为 #RRGGBB，4 通道为 #AARRGGBB
+   * @param channels 通道数，3 为 RGB，4 为 RGBA
+   * @returns 3 通道为 #RRGGBB，4 通道为 #RRGGBBAA
    */
   public randomColor(channels: 3 | 4 = 3): string {
     const r = this.randomChannel();

@@ -182,7 +182,7 @@ const pickedItems = rng.randomFromArray([1, 2, 3, 4, 5], 3);
   - `min > max` 时会先交换两端，区间开闭相对于交换后的顺序计算。
   - `'00'` 且 `max - min < 2` 会抛 `RangeError('左右全开区间要求 max - min >= 2')`。
 - **`randomFromTo` 不做参数校验**：传入 `NaN` 或无穷数会得到 `NaN`/异常结果；`min > max` 时会交换。
-- **`randomColor(4)` 的通道顺序**：实现把 `r` 放在最高字节、`a` 放在最低字节，输出格式实际为 `#RRGGBBAA`（虽然旧注释写的是 `#AARRGGBB`）；按 CSS/引擎需要 Alpha 在前时请自行重排。
+- **`randomColor(4)` 的通道顺序**：实现把 `r` 放在最高字节、`a` 放在最低字节，输出格式为 `#RRGGBBAA`；按 CSS/引擎需要 Alpha 在前时请自行重排。
 - **UUID 非加密安全**：`randomUuid()` 的随机性来自内部 `random()`（默认 `Math.random`），仅适合非安全的唯一标识场景，不要用于令牌、密钥或安全标识。
 - **几何采样的参数**：`randomInRect` / `randomOnRect` 未校验负宽高；`randomOnRect` 是在四条边中等概率选一条，不是按边长加权，因此长短边上的点密度不同。`randomInRing` 使用半径平方采样，支持 `r1 > r2`（内部会交换），但不校验负半径。
 - **`randomWeight` 的权重处理**：

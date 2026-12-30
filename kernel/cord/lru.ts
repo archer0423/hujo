@@ -26,10 +26,10 @@ export interface LRUNode<K, V> {
 export class LRU<K, V> {
   // public
 
-  /** 节点被添加时回调 */
+  /** 节点被移到头部（新增、命中或更新）时回调 */
   public onAppended?: (value: V) => void;
 
-  /** 节点被移除时回调 */
+  /** 尾部节点因容量超限被淘汰时回调（delete / clear 不触发） */
   public onRemoved?: (value: V) => void;
 
   public constructor(capacity: number) {

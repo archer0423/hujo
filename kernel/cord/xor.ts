@@ -132,7 +132,7 @@ export class Xor {
   /**
    * 构造函数
    *
-   * @param key - XOR 密钥（非空）
+   * @param key - XOR 密钥（至少 6 个字符）
    */
   public constructor(key: string) {
     // 空密钥会使异或退化为恒等变换，静默失去混淆作用

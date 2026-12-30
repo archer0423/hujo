@@ -190,10 +190,11 @@ export class Triggers {
   }
 
   /**
-   * 运行触发器
+   * 运行触发器（按添加顺序，快照语义：本轮名单在触发时刻确定）
+   * @returns 本轮实际执行的触发器数量
    */
-  public run(): void {
-    this.__fire((trigger) => trigger.run());
+  public run(): number {
+    return this.__fire((trigger) => trigger.run());
   }
 
   /**
@@ -201,8 +202,8 @@ export class Triggers {
    * @param args 额外入参（插入到原始入参之前）
    * @returns 本轮实际执行的触发器数量
    */
-  public runWith(...args: unknown[]): void {
-    this.__fire((trigger) => trigger.runWith(...args));
+  public runWith(...args: unknown[]): number {
+    return this.__fire((trigger) => trigger.runWith(...args));
   }
 
   // private
@@ -211,19 +212,26 @@ export class Triggers {
   private __container: Trigger[] = [];
 
   /**
-   * 运行触发器并原地压缩移除所有无效和一次性项目
+   * 按快照运行触发器，结束后移除无效项与本轮已执行的一次性项
    */
-  private __fire(run: (trigger: Trigger) => void): void {
-    let write = 0;
-    for (const trigger of this.__container) {
-      if (trigger.isValid) {
-        run(trigger);
-        if (!trigger.once) {
-          write++;
-        }
+  private __fire(run: (trigger: Trigger) => void): number {
+    const snapshot = this.__container.slice();
+    const firedOnce = new Set<Trigger>();
+    let executed = 0;
+    for (const trigger of snapshot) {
+      if (!trigger.isValid) {
+        continue;
+      }
+      run(trigger);
+      executed++;
+      if (trigger.once) {
+        firedOnce.add(trigger);
       }
     }
-    this.__container.length = write;
+    this.__container = this.__container.filter(
+      (trigger) => trigger.isValid && !firedOnce.has(trigger),
+    );
+    return executed;
   }
 
   /** 原地压缩移除匹配项：零分配，批量删除不退化，相对顺序不变 */

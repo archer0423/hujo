@@ -60,15 +60,17 @@ export class PRNG {
   /**
    * 设置随机数种子（重设同一种子也会从头重放序列）
    * 注意：种子空间远大于内部状态数，不同种子可能产生相同序列
-   * @param newSeed - 要设置的种子字符串，空字符串视为未提供并重新随机生成
+   * @param seed - 要设置的种子字符串；空字符串视为未提供并重新随机生成
    */
   public set seed(seed: string) {
-    if (seed.length < 6) {
-      throw new Error(`随机种子不能少于6个字符`);
+    if (seed.length === 0) {
+      this.__seed = PRNG.NewSeed();
+      this.__hash = PRNG.Hash(this.__seed);
+      return;
     }
 
-    if (this.__seed === seed) {
-      return;
+    if (seed.length < 6) {
+      throw new Error(`随机种子不能少于6个字符`);
     }
 
     this.__seed = seed;
