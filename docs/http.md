@@ -134,8 +134,7 @@ await ioc.attach(app);
 | --- | --- | --- |
 | `onStart({ method, url, body })` | 请求真正发起时 | 仅发起方触发；重试与复用方不触发 |
 | `onDone(res)` | 获得响应（含非 2xx）；缓存命中时同步先行触发，真实响应后再触发一次 | `res.ok` 判别 2xx |
-| `onFail(err)` | 网络错误、解析异常、超时重试耗尽、主动中断 | `err.name` 区分类型 |
-| `onTimeout({ url, attempt, attempts })` | 每次尝试超时（逐次触发） | 复用请求时仅发起方生效 |
+| `onFail(err)` | 网络错误、解析异常、超时重试耗尽、主动中断 | `err.name` 区分类型 || `onTimeout({ url, attempt, attempts })` | 每次尝试超时（逐次触发） | 复用请求时仅发起方生效 |
 | `onAbort({ url, attempt, attempts })` | `abort/abortAll` 触发 | 与 `onTimeout` 互斥 |
 
 **HttpResponse**
@@ -209,9 +208,9 @@ const lines = await http.get('/ranking', { parser });
 - **错误按 `err.name` 区分** — `TimeoutError`（超时，可重试）与 `AbortError`（主动中断，不重试、触发 `onAbort`）互斥；两者最终都会触发 `onFail`。`abort` 返回 `false` 表示没有匹配的进行中请求。
 - **复用请求的回调归属** — 并入已存在请求时，只有发起方的 `onStart` / `onTimeout` / `onAbort` 生效；复用方的 `onDone` / `onFail` 独立挂载、互不影响，且各自持有自己的单次覆盖项。
 - **缓存双响是特性不是 bug** — 开启缓存后 `onDone` 可能对同一次调用触发两次（旧值 + 新值），消费方逻辑需幂等；Promise 始终只 resolve 真实响应。
-- **缓存写入跟随 resolve** — 只要请求完成（含非 2xx）即写缓存；只有 reject（网络错误、超时耗尽、中断）不入缓存。若不希望缓存错误响应，请勿对易错接口开缓存。
+- **缓存只存 2xx** — 仅 `ok === true` 的响应写入缓存；非 2xx、网络错误、超时耗尽、中断均不入缓存。若服务端用 200 包裹业务错误码，请注意响应体仍是「成功态」，需业务自行判别。
 - **相对地址只拼 `http://`** — `__resolve` 将相对地址拼为 `http://server:port/path`；HTTPS 接口请直接传完整的 `https://` 绝对地址（绝对地址不经拼接直接使用）。
-- **自定义 parser 务必不抛错** — `parser` 在 `onload` 内直接调用，抛出的异常不会被捕获为请求失败；缺省解析器已内置 JSON 失败回退原始文本。
+- **自定义 parser 抛错即请求失败** — `parser` 抛出的异常会被捕获并 reject（触发 `onFail`，错误名保持原样），不重试、不入缓存；缺省解析器已内置 JSON 失败回退原始文本，永不抛错。
 - **回调异常静默** — 所有回调经 `RunSync` 隔离，异常只产生 `回调 xx 执行失败` 日志，不影响请求主流程；调试期留意日志。
 - **缓存上限与淘汰** — 超出 `cacheLimit` 按插入序淘汰最旧条目（命中不刷新顺序，非访问序 LRU）；`cacheLimit <= 0` 等效关闭缓存。`detach` 会清空全部缓存与进行中请求。
 - **传输层依赖引擎适配** — 浏览器用原生 XHR，小游戏真机由适配层（`wx.request`）支撑；`status = 0`、响应头折叠等边缘行为取决于具体适配层实现。

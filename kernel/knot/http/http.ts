@@ -107,8 +107,7 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
     item.promise.then(
       (res) => { this.__store(key, res, item.cacheWanted); },
       () => undefined
-    );
-    this.__notify(item.promise as Promise<HttpResponse<T>>, options);
+    );    this.__notify(item.promise as Promise<HttpResponse<T>>, options);
     return item.promise as Promise<HttpResponse<T>>;
   }
 
@@ -217,14 +216,19 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
         clearTimeout(timer);
         const text = xhr.responseText ?? '';
         const respHeaders = this.__headerMap(xhr.getAllResponseHeaders());
-        const data = (parser ? parser(text, respHeaders) : this.__defaultParser(text)) as T;
-        resolve({
-          ok: xhr.status >= 200 && xhr.status < 300,
-          status: xhr.status,
-          headers: respHeaders,
-          data,
-          text
-        });
+        try {
+          const data = (parser ? parser(text, respHeaders) : this.__defaultParser(text)) as T;
+          resolve({
+            ok: xhr.status >= 200 && xhr.status < 300,
+            status: xhr.status,
+            headers: respHeaders,
+            data,
+            text
+          });
+        } catch (err) {
+          // 解析异常按请求失败处理，不写缓存、不重试
+          reject(err instanceof Error ? err : new Error(String(err)));
+        }
       };
       xhr.ontimeout = () => {
         // 未使用 xhr.timeout，超时统一走 abort 分支，此回调仅防止原生实现自行触发时双重报错
@@ -325,12 +329,15 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
   }
 
   /**
-   * 写入缓存（请求完成时写入；超出上限丢弃最旧条目）
+   * 写入缓存（2xx 成功时写入；超出上限丢弃最旧条目）
    * @param key 请求键
    * @param res 响应结果
    * @param cacheWanted 是否应写入缓存（发起方或任一复用方要求）
    */
   private __store(key: string, res: HttpResponse<unknown>, cacheWanted: boolean) {
+    if (!cacheWanted || !res.ok) {
+      return;
+    }
     if (!cacheWanted) {
       return;
     }
