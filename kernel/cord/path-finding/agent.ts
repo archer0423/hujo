@@ -10,6 +10,11 @@
 
 import { PF_Grid, PF_MapConfig } from './typings';
 
+export type PF_AgentConfig = Pick<
+  PF_MapConfig,
+  'rows' | 'cols' | 'grids' | 'directional'
+>;
+
 /** 索引小顶堆, 按 (f, h) 排序, f 相同优先 h 小, 支持 decrease-key */
 class PFHeap {
   private readonly _keys: number[] = [];
@@ -112,57 +117,28 @@ class PFHeap {
 }
 
 /**
- * 寻路代理
+ * 寻路代理基类, 负责地图访问、启发函数与公共校验; 具体算法由子类实现
  */
 export abstract class PFAgent {
   /** 启发函数的对角折扣系数, 构造时算一次, 避免每节点分支 */
   protected readonly _diagonalFactor: number;
   /** 全图最小格子权重, 用于缩放启发值; 权重变动后需重新构造 */
   protected readonly _minWeight: number;
-  /** 寻路缓冲区, 用查询编号标记本次访问, 避免每次 find 重新分配和清空全图数组 */
-  protected _g: Float64Array;
-  protected _parent: Int32Array;
-  protected _gStamp: Uint32Array;
-  protected _closedStamp: Uint32Array;
-  protected _pos: Int32Array;
-  /** 双向搜索的反向缓冲区 */
-  protected _g2: Float64Array;
-  protected _parent2: Int32Array;
-  protected _gStamp2: Uint32Array;
-  protected _closedStamp2: Uint32Array;
-  protected _pos2: Int32Array;
   /** 邻居方向偏移, 构造时按方向数固定 */
   protected readonly _offsets: [number, number][];
   protected _queryId = 0;
 
-  public constructor(
-    protected readonly _cfg: Pick<
-      PF_MapConfig,
-      'rows' | 'cols' | 'grids' | 'directional' | 'algorithm'
-    >
-  ) {
+  public constructor(protected readonly _cfg: PF_AgentConfig) {
     this._diagonalFactor = _cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
     this._offsets =
       _cfg.directional === 4
         ? [[0, 1], [0, -1], [-1, 0], [1, 0]]
         : [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
-    const size = _cfg.rows * _cfg.cols;
-    this._g = new Float64Array(size);
-    this._parent = new Int32Array(size);
-    this._gStamp = new Uint32Array(size);
-    this._closedStamp = new Uint32Array(size);
-    this._pos = new Int32Array(size);
-    this._g2 = new Float64Array(size);
-    this._parent2 = new Int32Array(size);
-    this._gStamp2 = new Uint32Array(size);
-    this._closedStamp2 = new Uint32Array(size);
-    this._pos2 = new Int32Array(size);
     // 非正数或非法权重按普通地面 1 处理, 避免零权重把全图启发值打成 0
     let minWeight = Infinity;
     for (const grid of _cfg.grids) {
       if (grid[2] !== 1) continue;
-      const raw = grid[4];
-      const w = Number.isFinite(raw) && raw > 0 ? raw : 1;
+      const w = this._normalizeWeight(grid[4]);
       if (w < minWeight) minWeight = w;
     }
     this._minWeight = isFinite(minWeight) ? minWeight : 1;
@@ -222,6 +198,26 @@ export abstract class PFAgent {
     return grids;
   }
 
+  public find(start: PF_Grid, end: PF_Grid): PF_Grid[] | null {
+    if (!this.passable(start[0], start[1]) || !this.passable(end[0], end[1])) {
+      return null;
+    }
+    const cols = this._cfg.cols;
+    const startKey = start[0] * cols + start[1];
+    const endKey = end[0] * cols + end[1];
+    if (startKey === endKey) {
+      return [this._cfg.grids[startKey]];
+    }
+    return this._search(start, end, startKey, endKey);
+  }
+
+  protected abstract _search(
+    start: PF_Grid,
+    end: PF_Grid,
+    startKey: number,
+    endKey: number
+  ): PF_Grid[] | null;
+
   public canArrive(start: PF_Grid, end: PF_Grid): boolean {
     return this.find(start, end) !== null;
   }
@@ -236,7 +232,6 @@ export abstract class PFAgent {
    *   故在曼哈顿基础上折扣 (2 - √2) * min(dr, dc), 即八度距离。
    * 权重: 每步代价 = 方向基础代价 × 格子权重, 最小权重为 minWeight,
    * 因此实际代价不低于 (无权重下界 × minWeight), 启发值乘上它仍可采纳。
-   * 权重 >= 1 时实际步代价不低于上述下界, 可采纳 → 保证最优。
    */
   protected heuristic(row: number, col: number, end: PF_Grid, minWeight = 1): number {
     const dr = Math.abs(row - end[0]);
@@ -245,27 +240,48 @@ export abstract class PFAgent {
     return (dr + dc + this._diagonalFactor * diagonal) * minWeight;
   }
 
-  public find(start: PF_Grid, end: PF_Grid): PF_Grid[] | null {
-    if (!this.passable(start[0], start[1]) || !this.passable(end[0], end[1])) {
-      return null;
-    }
-    const { rows, cols, grids } = this._cfg;
-    const startKey = start[0] * cols + start[1];
-    const endKey = end[0] * cols + end[1];
-    if (startKey === endKey) {
-      return [grids[startKey]];
-    }
-    if (this._cfg.algorithm === 'bidirectional') {
-      return this.__findBidirectional(start, end, startKey, endKey);
-    }
+  /** 非正数或非法权重按普通地面 1 处理 */
+  protected _normalizeWeight(raw: number): number {
+    return Number.isFinite(raw) && raw > 0 ? raw : 1;
+  }
 
+  private __neighbours(row: number, col: number, grids: PF_Grid[]) {
+    if (!this.contains(row, col)) {
+      grids.push(this.gridAt(row, col));
+    }
+  }
+}
+
+/** 常规 A* */
+export class PFAStarAgent extends PFAgent {
+  private readonly _g: Float64Array;
+  private readonly _parent: Int32Array;
+  private readonly _gStamp: Uint32Array;
+  private readonly _closedStamp: Uint32Array;
+  private readonly _pos: Int32Array;
+
+  public constructor(cfg: PF_AgentConfig) {
+    super(cfg);
+    const size = cfg.rows * cfg.cols;
+    this._g = new Float64Array(size);
+    this._parent = new Int32Array(size);
+    this._gStamp = new Uint32Array(size);
+    this._closedStamp = new Uint32Array(size);
+    this._pos = new Int32Array(size);
+  }
+
+  protected _search(
+    start: PF_Grid,
+    end: PF_Grid,
+    startKey: number,
+    endKey: number
+  ): PF_Grid[] | null {
+    const { rows, cols, grids } = this._cfg;
     const minWeight = this._minWeight;
     let stamp = ++this._queryId;
     if (stamp >= 0xffffffff) {
       this._gStamp.fill(0);
       this._closedStamp.fill(0);
-      this._gStamp2.fill(0);
-      this._closedStamp2.fill(0);
       stamp = this._queryId = 1;
     }
     const g = this._g;
@@ -303,7 +319,7 @@ export abstract class PFAgent {
         if (diagonal && (grids[cr * cols + nc][2] !== 1 || grids[nr * cols + cc][2] !== 1)) {
           continue;
         }
-        const weight = Number.isFinite(nb[4]) && nb[4] > 0 ? nb[4] : 1;
+        const weight = this._normalizeWeight(nb[4]);
         const ng = g[cur] + (diagonal ? Math.SQRT2 : 1) * weight;
         const seen = gStamp[nk] === stamp;
         if (!seen || ng < g[nk]) {
@@ -317,9 +333,37 @@ export abstract class PFAgent {
     }
     return null;
   }
+}
 
-  /** 双向 A*: 起点与终点同时搜索, 步代价按前向边计算 (进入目标格时乘目标格权重) */
-  private __findBidirectional(
+/** 双向 A*: 起点与终点同时搜索, 步代价按前向边计算 (进入目标格时乘目标格权重) */
+export class PFBidirectionalAgent extends PFAgent {
+  private readonly _gF: Float64Array;
+  private readonly _pF: Int32Array;
+  private readonly _gsF: Uint32Array;
+  private readonly _csF: Uint32Array;
+  private readonly _posF: Int32Array;
+  private readonly _gB: Float64Array;
+  private readonly _pB: Int32Array;
+  private readonly _gsB: Uint32Array;
+  private readonly _csB: Uint32Array;
+  private readonly _posB: Int32Array;
+
+  public constructor(cfg: PF_AgentConfig) {
+    super(cfg);
+    const size = cfg.rows * cfg.cols;
+    this._gF = new Float64Array(size);
+    this._pF = new Int32Array(size);
+    this._gsF = new Uint32Array(size);
+    this._csF = new Uint32Array(size);
+    this._posF = new Int32Array(size);
+    this._gB = new Float64Array(size);
+    this._pB = new Int32Array(size);
+    this._gsB = new Uint32Array(size);
+    this._csB = new Uint32Array(size);
+    this._posB = new Int32Array(size);
+  }
+
+  protected _search(
     start: PF_Grid,
     end: PF_Grid,
     startKey: number,
@@ -329,23 +373,23 @@ export abstract class PFAgent {
     const minWeight = this._minWeight;
     let stamp = ++this._queryId;
     if (stamp >= 0xffffffff) {
-      this._gStamp.fill(0);
-      this._closedStamp.fill(0);
-      this._gStamp2.fill(0);
-      this._closedStamp2.fill(0);
+      this._gsF.fill(0);
+      this._csF.fill(0);
+      this._gsB.fill(0);
+      this._csB.fill(0);
       stamp = this._queryId = 1;
     }
-    const gF = this._g;
-    const pF = this._parent;
-    const gsF = this._gStamp;
-    const csF = this._closedStamp;
-    const gB = this._g2;
-    const pB = this._parent2;
-    const gsB = this._gStamp2;
-    const csB = this._closedStamp2;
+    const gF = this._gF;
+    const pF = this._pF;
+    const gsF = this._gsF;
+    const csF = this._csF;
+    const gB = this._gB;
+    const pB = this._pB;
+    const gsB = this._gsB;
+    const csB = this._csB;
     const offsets = this._offsets;
-    const hF = new PFHeap(this._pos);
-    const hB = new PFHeap(this._pos2);
+    const hF = new PFHeap(this._posF);
+    const hB = new PFHeap(this._posB);
 
     gF[startKey] = 0;
     pF[startKey] = -1;
@@ -387,11 +431,7 @@ export abstract class PFAgent {
           }
         }
       }
-      const backWeight = forward
-        ? 1
-        : Number.isFinite(grids[cur][4]) && grids[cur][4] > 0
-          ? grids[cur][4]
-          : 1;
+      const backWeight = forward ? 1 : this._normalizeWeight(grids[cur][4]);
       for (let oi = 0; oi < offsets.length; oi++) {
         const dr = offsets[oi][0];
         const dc = offsets[oi][1];
@@ -408,8 +448,7 @@ export abstract class PFAgent {
         }
         const base = diagonal ? Math.SQRT2 : 1;
         if (forward) {
-          const weight = Number.isFinite(nb[4]) && nb[4] > 0 ? nb[4] : 1;
-          const ng = gF[cur] + base * weight;
+          const ng = gF[cur] + base * this._normalizeWeight(nb[4]);
           const seen = gsF[nk] === stamp;
           if (!seen || ng < gF[nk]) {
             gsF[nk] = stamp;
@@ -451,11 +490,5 @@ export abstract class PFAgent {
     path.reverse();
     for (let k = pB[meet]; k !== -1; k = pB[k]) path.push(grids[k]);
     return path;
-  }
-
-  private __neighbours(row: number, col: number, grids: PF_Grid[]) {
-    if (!this.contains(row, col)) {
-      grids.push(this.gridAt(row, col));
-    }
   }
 }

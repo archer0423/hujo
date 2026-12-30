@@ -48,7 +48,7 @@ export interface PF_MapConfig {
   id: number;
   /** 方向 */
   directional: PF_Directional;
-  /** 寻路算法 (默认 astar; bidirectional 为双向 A*, 支持任意方向与权重) */
+  /** 默认寻路算法 (未显式传入 agent 类时生效; 默认 astar, 或双向 A*) */
   algorithm?: PF_Algorithm;
   /** 背景图像 */
   background: {
