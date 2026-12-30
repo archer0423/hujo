@@ -35,13 +35,13 @@ export abstract class PFAgent {
   }
 
   /** 越界检测 (越界返回 true) */
-  public contains(row: number, col: number): boolean {
+  public isOutOfBounds(row: number, col: number): boolean {
     return row < 0 || row >= this.__cfg.rows || col < 0 || col >= this.__cfg.cols;
   }
 
   /** 获取网格信息 */
   public gridAt(row: number, col: number): PF_Grid {
-    if (this.contains(row, col)) {
+    if (this.isOutOfBounds(row, col)) {
       throw new Error('超出边界啦~');
     }
     return this.__cfg.grids[row * this.__cfg.cols + col];
@@ -171,7 +171,7 @@ export abstract class PFAgent {
 
   /** 收集相邻网格 */
   private __neighbours(row: number, col: number, grids: PF_Grid[]) {
-    if (!this.contains(row, col)) {
+    if (!this.isOutOfBounds(row, col)) {
       grids.push(this.gridAt(row, col));
     }
   }
