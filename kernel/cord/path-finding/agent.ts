@@ -125,49 +125,65 @@ export abstract class PFAgent {
     const g = new Float64Array(rows * cols).fill(Infinity);
     const parent = new Int32Array(rows * cols).fill(-1);
     const closed = new Uint8Array(rows * cols);
-    // 开放列表: 按入堆时的 f 快照排序的小顶堆, 重复项靠 closed 惰性跳过
+    // 开放列表: 按 (f, h) 小顶堆排序, f 相同优先 h 小(更靠近终点), 重复项靠 closed 惰性跳过
     const hk: number[] = [];
     const hf: number[] = [];
-    const push = (k: number, f: number) => {
+    const hh: number[] = [];
+    const push = (k: number, f: number, h: number) => {
       let i = hk.length;
       hk.push(k);
       hf.push(f);
+      hh.push(h);
       while (i > 0) {
         const p = (i - 1) >> 1;
-        if (hf[p] <= f) break;
+        if (hf[p] < f || (hf[p] === f && hh[p] <= h)) break;
         hk[i] = hk[p];
         hf[i] = hf[p];
+        hh[i] = hh[p];
         i = p;
       }
       hk[i] = k;
       hf[i] = f;
+      hh[i] = h;
     };
     const pop = (): number => {
       const top = hk[0];
-      const k = hk[hk.length - 1];
-      const f = hf[hf.length - 1];
       const n = hk.length - 1;
+      const k = hk[n];
+      const f = hf[n];
+      const h = hh[n];
       hk.pop();
       hf.pop();
+      hh.pop();
       if (n > 0) {
         let i = 0;
         for (;;) {
           const l = i * 2 + 1;
           const r = l + 1;
-          const s = r < n && hf[r] < hf[l] ? r : l;
-          if (s >= n || hf[s] >= f) break;
+          let s = l;
+          if (r < n) {
+            const lf = hf[l];
+            const rf = hf[r];
+            if (rf < lf || (rf === lf && hh[r] < hh[l])) s = r;
+          }
+          if (s >= n) break;
+          const sf = hf[s];
+          if (f < sf || (f === sf && h <= hh[s])) break;
           hk[i] = hk[s];
-          hf[i] = hf[s];
+          hf[i] = sf;
+          hh[i] = hh[s];
           i = s;
         }
         hk[i] = k;
         hf[i] = f;
+        hh[i] = h;
       }
       return top;
     };
 
     g[startKey] = 0;
-    push(startKey, this.heuristic(start[0], start[1], end, minWeight));
+    const h0 = this.heuristic(start[0], start[1], end, minWeight);
+    push(startKey, h0, h0);
     while (hk.length) {
       const cur = pop();
       if (closed[cur]) continue;
@@ -194,7 +210,8 @@ export abstract class PFAgent {
         if (ng < g[nk]) {
           g[nk] = ng;
           parent[nk] = cur;
-          push(nk, ng + this.heuristic(nb[0], nb[1], end, minWeight));
+          const nh = this.heuristic(nb[0], nb[1], end, minWeight);
+          push(nk, ng + nh, nh);
         }
       }
     }
