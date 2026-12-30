@@ -24,12 +24,18 @@ export abstract class PFAgent {
   protected _gStamp: Uint32Array;
   protected _closedStamp: Uint32Array;
   protected _pos: Int32Array;
+  /** 邻居方向偏移, 构造时按方向数固定 */
+  protected readonly _offsets: [number, number][];
   protected _queryId = 0;
 
   public constructor(
     protected readonly _cfg: Pick<PF_MapConfig, 'rows' | 'cols' | 'grids' | 'directional'>
   ) {
     this._diagonalFactor = _cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
+    this._offsets =
+      _cfg.directional === 4
+        ? [[0, 1], [0, -1], [-1, 0], [1, 0]]
+        : [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
     const size = _cfg.rows * _cfg.cols;
     this._g = new Float64Array(size);
     this._parent = new Int32Array(size);
@@ -127,7 +133,7 @@ export abstract class PFAgent {
       return null;
     }
 
-    const { cols, grids } = this._cfg;
+    const { rows, cols, grids } = this._cfg;
     const minWeight = this._minWeight;
     const startKey = start[0] * cols + start[1];
     const endKey = end[0] * cols + end[1];
@@ -244,12 +250,22 @@ export abstract class PFAgent {
       }
       const cr = (cur / cols) | 0;
       const cc = cur % cols;
-      for (const nb of this.neighbours(cr, cc)) {
-        const nk = nb[0] * cols + nb[1];
-        if (!nb[2] || closedStamp[nk] === stamp) continue; // 不可通行 / 已在关闭列表
-        const diagonal = nb[0] !== cr && nb[1] !== cc;
+      const offsets = this._offsets;
+      // 内联生成邻居, 避免每节点分配 neighbours() 临时数组
+      for (let oi = 0; oi < offsets.length; oi++) {
+        const dr = offsets[oi][0];
+        const dc = offsets[oi][1];
+        const nr = cr + dr;
+        const nc = cc + dc;
+        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+        const nb = grids[nr * cols + nc];
+        const nk = nr * cols + nc;
+        if (nb[2] !== 1 || closedStamp[nk] === stamp) continue; // 不可通行 / 已在关闭列表
+        const diagonal = dr !== 0 && dc !== 0;
         // 禁止贴墙角斜穿: 对角步要求两个相邻直角格都可通行
-        if (diagonal && (!this.passable(cr, nb[1]) || !this.passable(nb[0], cc))) continue;
+        if (diagonal && (grids[cr * cols + nc][2] !== 1 || grids[nr * cols + cc][2] !== 1)) {
+          continue;
+        }
         // 权重为格子代价倍率, 非正数或非法值按普通地面 1
         const weight = Number.isFinite(nb[4]) && nb[4] > 0 ? nb[4] : 1;
         const stepCost = (diagonal ? Math.SQRT2 : 1) * weight;
@@ -259,7 +275,7 @@ export abstract class PFAgent {
           gStamp[nk] = stamp;
           g[nk] = ng;
           parent[nk] = cur;
-          const nh = this.heuristic(nb[0], nb[1], end, minWeight);
+          const nh = this.heuristic(nr, nc, end, minWeight);
           push(nk, ng + nh, nh, seen);
         }
       }
