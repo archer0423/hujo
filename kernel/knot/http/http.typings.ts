@@ -162,7 +162,7 @@ export interface HttpApi extends KnotApi<HttpOptions> {
    * 请求（复用入口：同 key 并发共享同一请求）
    * @param method 请求方法
    * @param url 地址（绝对地址直用，相对地址按 server/port 拼接）
-   * @param body 请求体文本（仅 POST）
+   * @param body 请求体文本（仅 POST；GET 统一忽略）
    * @param options 单次覆盖项
    * @returns 响应结果
    */

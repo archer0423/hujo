@@ -65,6 +65,11 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
   }
 
   public async request<T = unknown>(method: HttpMethod, url: string, body?: string, options?: HttpRequestOptions): Promise<HttpResponse<T>> {
+    // GET 无请求体：XHR 规范虽忽略，但小游戏适配层行为不一，统一丢弃
+    if (method === 'GET') {
+      body = undefined;
+    }
+
     const full = this.__resolve(url);
     const key = `${method} ${full} ${body ?? ''}`;
 

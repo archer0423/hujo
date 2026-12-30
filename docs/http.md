@@ -210,6 +210,7 @@ const lines = await http.get('/ranking', { parser });
 - **复用请求的传输选项以发起方为准** — 并入已存在请求时，复用方的 `headers` / `parser` / `timeout` / `retry` 不生效（底层共享同一请求）；若复用方传了不同的 `parser`，会在回调里拿到发起方形状的 `data`。仅 `cache`（并入写入意图）与 `onDone` / `onFail` 生效。
 - **缓存双响是特性不是 bug** — 开启缓存后 `onDone` 可能对同一次调用触发两次（旧值 + 新值），消费方逻辑需幂等；Promise 始终只 resolve 真实响应。
 - **缓存命中返回共享引用** — 命中的 `res` 是缓存对象本体，请勿修改 `res.data`（会污染后续命中）。
+- **GET 无请求体** — `request('GET', url, body)` 传入的 `body` 会被统一丢弃（各平台 XHR 实现对 GET body 处理不一）；请求体仅 POST 有意义。
 - **缓存只存 2xx** — 仅 `ok === true` 的响应写入缓存；非 2xx、网络错误、超时耗尽、中断均不入缓存。若服务端用 200 包裹业务错误码，请注意响应体仍是「成功态」，需业务自行判别。
 - **相对地址只拼 `http://`** — `__resolve` 将相对地址拼为 `http://server:port/path`；HTTPS 接口请直接传完整的 `https://` 绝对地址（绝对地址不经拼接直接使用）。
 - **自定义 parser 抛错即请求失败** — `parser` 抛出的异常会被捕获并 reject（触发 `onFail`，错误名保持原样），不重试、不入缓存；缺省解析器已内置 JSON 失败回退原始文本，永不抛错。
