@@ -23,6 +23,7 @@ export abstract class PFAgent {
   protected _parent: Int32Array;
   protected _gStamp: Uint32Array;
   protected _closedStamp: Uint32Array;
+  protected _pos: Int32Array;
   protected _queryId = 0;
 
   public constructor(
@@ -34,6 +35,7 @@ export abstract class PFAgent {
     this._parent = new Int32Array(size);
     this._gStamp = new Uint32Array(size);
     this._closedStamp = new Uint32Array(size);
+    this._pos = new Int32Array(size);
     // 非正数或非法权重按普通地面 1 处理, 避免零权重把全图启发值打成 0
     let minWeight = Infinity;
     for (const grid of _cfg.grids) {
@@ -144,37 +146,59 @@ export abstract class PFAgent {
     const parent = this._parent;
     const gStamp = this._gStamp;
     const closedStamp = this._closedStamp;
-    // 开放列表: 按 (f, h) 小顶堆排序, f 相同优先 h 小(更靠近终点), 重复项靠 closed 惰性跳过
+    const pos = this._pos;
+    // 开放列表: 按 (f, h) 小顶堆排序, f 相同优先 h 小(更靠近终点), 索引堆支持 decrease-key
     const hk: number[] = [];
     const hf: number[] = [];
     const hh: number[] = [];
-    const push = (k: number, f: number, h: number) => {
-      let i = hk.length;
-      hk.push(k);
-      hf.push(f);
-      hh.push(h);
+    const siftUp = (i: number) => {
+      const k = hk[i];
+      const f = hf[i];
+      const h = hh[i];
       while (i > 0) {
         const p = (i - 1) >> 1;
         if (hf[p] < f || (hf[p] === f && hh[p] <= h)) break;
         hk[i] = hk[p];
         hf[i] = hf[p];
         hh[i] = hh[p];
+        pos[hk[i]] = i;
         i = p;
       }
       hk[i] = k;
       hf[i] = f;
       hh[i] = h;
+      pos[k] = i;
+    };
+    const push = (k: number, f: number, h: number, inHeap: boolean) => {
+      if (inHeap) {
+        const i = pos[k];
+        hf[i] = f; // h 不变, 只需重排上浮
+        hh[i] = h;
+        siftUp(i);
+        return;
+      }
+      const i = hk.length;
+      hk.push(k);
+      hf.push(f);
+      hh.push(h);
+      siftUp(i);
     };
     const pop = (): number => {
       const top = hk[0];
-      const n = hk.length - 1;
-      const k = hk[n];
-      const f = hf[n];
-      const h = hh[n];
+      const last = hk.length - 1;
+      hk[0] = hk[last];
+      hf[0] = hf[last];
+      hh[0] = hh[last];
       hk.pop();
       hf.pop();
       hh.pop();
+      pos[top] = -1;
+      const n = hk.length;
       if (n > 0) {
+        pos[hk[0]] = 0;
+        const k = hk[0];
+        const f = hf[0];
+        const h = hh[0];
         let i = 0;
         for (;;) {
           const l = i * 2 + 1;
@@ -191,11 +215,13 @@ export abstract class PFAgent {
           hk[i] = hk[s];
           hf[i] = sf;
           hh[i] = hh[s];
+          pos[hk[i]] = i;
           i = s;
         }
         hk[i] = k;
         hf[i] = f;
         hh[i] = h;
+        pos[k] = i;
       }
       return top;
     };
@@ -204,7 +230,7 @@ export abstract class PFAgent {
     parent[startKey] = -1;
     gStamp[startKey] = stamp;
     const h0 = this.heuristic(start[0], start[1], end, minWeight);
-    push(startKey, h0, h0);
+    push(startKey, h0, h0, false);
     while (hk.length) {
       const cur = pop();
       if (closedStamp[cur] === stamp) continue;
@@ -228,12 +254,13 @@ export abstract class PFAgent {
         const weight = Number.isFinite(nb[4]) && nb[4] > 0 ? nb[4] : 1;
         const stepCost = (diagonal ? Math.SQRT2 : 1) * weight;
         const ng = g[cur] + stepCost;
-        if (gStamp[nk] !== stamp || ng < g[nk]) {
+        const seen = gStamp[nk] === stamp;
+        if (!seen || ng < g[nk]) {
           gStamp[nk] = stamp;
           g[nk] = ng;
           parent[nk] = cur;
           const nh = this.heuristic(nb[0], nb[1], end, minWeight);
-          push(nk, ng + nh, nh);
+          push(nk, ng + nh, nh, seen);
         }
       }
     }
