@@ -9,31 +9,31 @@
  *******************************************/
 
 /** 网格坐标 */
-export type PF_Point = [row: number, col: number];
+export type PFPoint = [row: number, col: number];
 
 /** 网格通行状态 (0:堵塞 1:通畅) */
-export type PF_Pass = 0 | 1;
+export type PFPass = 0 | 1;
 
 /** 网格可见性 (0:隐藏 1:半隐 2:显示) */
-export type PF_Visibility = 0 | 1 | 2;
+export type PFVisibility = 0 | 1 | 2;
 
-/** 网格信息 (x,y,通行状态,可见性,权重) */
-export type PF_Grid = [
-  row: PF_Point[0],
-  col: PF_Point[1],
-  pass: PF_Pass,
-  visibility: PF_Visibility,
+/** 网格信息 (row, col, 通行状态, 可见性, 权重) */
+export type PFGrid = [
+  row: number,
+  col: number,
+  pass: PFPass,
+  visibility: PFVisibility,
   weight: number,
 ];
 
 /** 移动方向 (4:四方向 8:八方向) */
-export type PF_Directional = 4 | 8;
+export type PFDirectional = 4 | 8;
 
 /** 寻路算法 (astar: 默认 A*; bidirectional: 双向 A*) */
-export type PF_Algorithm = 'astar' | 'bidirectional';
+export type PFAlgorithm = 'astar' | 'bidirectional';
 
 /** 地图配置 */
-export interface PF_MapConfig {
+export interface PFMapConfig {
   /** 网格宽度 */
   cellWidth: number;
   /** 网格高度 */
@@ -43,13 +43,13 @@ export interface PF_MapConfig {
   /** 横向格子数目 */
   cols: number;
   /** 网格数据 */
-  grids: PF_Grid[];
+  grids: PFGrid[];
   /** 地图编号 */
   id: number;
   /** 方向 */
-  directional: PF_Directional;
+  directional: PFDirectional;
   /** 默认寻路算法 (未显式传入 agent 类时生效; 默认 astar, 或双向 A*) */
-  algorithm?: PF_Algorithm;
+  algorithm?: PFAlgorithm;
   /** 背景图像 */
   background: {
     /** 图像路径 */
@@ -64,7 +64,4 @@ export interface PF_MapConfig {
 }
 
 /** 寻路代理配置 */
-export type PF_AgentConfig = Pick<
-  PF_MapConfig,
-  'rows' | 'cols' | 'grids' | 'directional'
->;
+export type PFAgentConfig = Pick<PFMapConfig, 'rows' | 'cols' | 'grids' | 'directional'>;

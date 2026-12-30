@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import type { PF_AgentConfig, PF_Grid } from './typings';
+import type { PFAgentConfig, PFGrid } from './typings';
 import { PFAgent } from './agent';
 import { PFHeap } from './heap';
 
@@ -20,7 +20,7 @@ import { PFHeap } from './heap';
 export class PFBidirectionalAgent extends PFAgent {
   // public
 
-  public constructor(cfg: PF_AgentConfig) {
+  public constructor(cfg: PFAgentConfig) {
     super(cfg);
     const size = cfg.rows * cfg.cols;
     this.__gF = new Float64Array(size);
@@ -38,11 +38,11 @@ export class PFBidirectionalAgent extends PFAgent {
   // protected
 
   protected __search(
-    start: PF_Grid,
-    end: PF_Grid,
+    start: PFGrid,
+    end: PFGrid,
     startKey: number,
     endKey: number
-  ): PF_Grid[] | null {
+  ): PFGrid[] | null {
     // 1. 准备本次查询: 取地图配置、全图最小权重与新的查询编号
     //    用查询编号同时标记正反两侧的访问状态, 避免每次寻路都清空整张表
     const { rows, cols, grids } = this.__cfg;
@@ -181,7 +181,7 @@ export class PFBidirectionalAgent extends PFAgent {
     // 10. 拼接路径:
     //     正向从 meet 沿 pF 回溯到 start, 反转后得到 start→meet;
     //     反向从 meet 沿 pB 继续走到 end (反向父指针指向更靠近 end 的格子)
-    const path: PF_Grid[] = [];
+    const path: PFGrid[] = [];
     for (let k = meet; k !== -1; k = pF[k]) path.push(grids[k]);
     path.reverse();
     for (let k = pB[meet]; k !== -1; k = pB[k]) path.push(grids[k]);

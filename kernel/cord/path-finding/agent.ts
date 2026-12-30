@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import type { PF_AgentConfig, PF_Grid } from './typings';
+import type { PFAgentConfig, PFGrid } from './typings';
 
 /**
  * 寻路代理基类
@@ -18,7 +18,7 @@ import type { PF_AgentConfig, PF_Grid } from './typings';
 export abstract class PFAgent {
   // public
 
-  public constructor(protected readonly __cfg: PF_AgentConfig) {
+  public constructor(protected readonly __cfg: PFAgentConfig) {
     this.__diagonalFactor = __cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
     this.__offsets =
       __cfg.directional === 4
@@ -40,7 +40,7 @@ export abstract class PFAgent {
   }
 
   /** 获取网格信息 */
-  public gridAt(row: number, col: number): PF_Grid {
+  public gridAt(row: number, col: number): PFGrid {
     if (this.isOutOfBounds(row, col)) {
       throw new Error('超出边界啦~');
     }
@@ -73,8 +73,8 @@ export abstract class PFAgent {
   }
 
   /** 相邻网格 */
-  public neighbours(row: number, col: number): PF_Grid[] {
-    const grids: PF_Grid[] = [];
+  public neighbours(row: number, col: number): PFGrid[] {
+    const grids: PFGrid[] = [];
     switch (this.__cfg.directional) {
       case 4:
         this.__neighbours(row, col + 1, grids); // 上
@@ -97,7 +97,7 @@ export abstract class PFAgent {
   }
 
   /** 寻路 */
-  public find(start: PF_Grid, end: PF_Grid): PF_Grid[] | null {
+  public find(start: PFGrid, end: PFGrid): PFGrid[] | null {
     if (!this.passable(start[0], start[1]) || !this.passable(end[0], end[1])) {
       return null;
     }
@@ -111,7 +111,7 @@ export abstract class PFAgent {
   }
 
   /** 能否到达 */
-  public canArrive(start: PF_Grid, end: PF_Grid): boolean {
+  public canArrive(start: PFGrid, end: PFGrid): boolean {
     return this.find(start, end) !== null;
   }
 
@@ -119,11 +119,11 @@ export abstract class PFAgent {
 
   /** 具体搜索算法 */
   protected abstract __search(
-    start: PF_Grid,
-    end: PF_Grid,
+    start: PFGrid,
+    end: PFGrid,
     startKey: number,
     endKey: number
-  ): PF_Grid[] | null;
+  ): PFGrid[] | null;
 
   /**
    * 启发函数: 到终点的可采纳下界 (不高于实际代价)。
@@ -136,7 +136,7 @@ export abstract class PFAgent {
    * 权重: 每步代价 = 方向基础代价 × 格子权重, 最小权重为 minWeight,
    * 因此实际代价不低于 (无权重下界 × minWeight), 启发值乘上它仍可采纳。
    */
-  protected heuristic(row: number, col: number, end: PF_Grid, minWeight = 1): number {
+  protected heuristic(row: number, col: number, end: PFGrid, minWeight = 1): number {
     const dr = Math.abs(row - end[0]);
     const dc = Math.abs(col - end[1]);
     const diagonal = dr < dc ? dr : dc;
@@ -170,7 +170,7 @@ export abstract class PFAgent {
   // private
 
   /** 收集相邻网格 */
-  private __neighbours(row: number, col: number, grids: PF_Grid[]) {
+  private __neighbours(row: number, col: number, grids: PFGrid[]) {
     if (!this.isOutOfBounds(row, col)) {
       grids.push(this.gridAt(row, col));
     }

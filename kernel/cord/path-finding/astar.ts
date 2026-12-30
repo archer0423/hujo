@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import type { PF_AgentConfig, PF_Grid } from './typings';
+import type { PFAgentConfig, PFGrid } from './typings';
 import { PFAgent } from './agent';
 import { PFHeap } from './heap';
 
@@ -18,7 +18,7 @@ import { PFHeap } from './heap';
 export class PFAStarAgent extends PFAgent {
   // public
 
-  public constructor(cfg: PF_AgentConfig) {
+  public constructor(cfg: PFAgentConfig) {
     super(cfg);
     const size = cfg.rows * cfg.cols;
     this.__g = new Float64Array(size);
@@ -31,11 +31,11 @@ export class PFAStarAgent extends PFAgent {
   // protected
 
   protected __search(
-    start: PF_Grid,
-    end: PF_Grid,
+    start: PFGrid,
+    end: PFGrid,
     startKey: number,
     endKey: number
-  ): PF_Grid[] | null {
+  ): PFGrid[] | null {
     // 1. 准备本次查询: 取地图配置、全图最小权重与新的查询编号
     //    用查询编号标记访问状态, 避免每次寻路都清空整张表
     const { rows, cols, grids } = this.__cfg;
@@ -62,7 +62,7 @@ export class PFAStarAgent extends PFAgent {
       closedStamp[cur] = stamp;
       if (cur === endKey) {
         // 5. 到达终点: 沿父指针回溯得到 start → end 的路径
-        const path: PF_Grid[] = [];
+        const path: PFGrid[] = [];
         for (let k = cur; k !== -1; k = parent[k]) path.push(grids[k]);
         return path.reverse();
       }

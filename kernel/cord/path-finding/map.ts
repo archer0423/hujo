@@ -9,7 +9,7 @@
  *******************************************/
 
 import type { Constructor } from 'cc';
-import type { PF_MapConfig } from './typings';
+import type { PFMapConfig } from './typings';
 import { PFAgent } from './agent';
 import { PFAStarAgent } from './astar';
 import { PFBidirectionalAgent } from './bidirectional';
@@ -21,7 +21,7 @@ export class PFMap {
   // public
 
   /** 传入 agent 类时使用该寻路代理; 未传时按 cfg.algorithm 选择默认实现 */
-  public constructor(public readonly cfg: PF_MapConfig, agent?: Constructor<PFAgent>) {
+  public constructor(public readonly cfg: PFMapConfig, agent?: Constructor<PFAgent>) {
     const Agent =
       agent ?? (cfg.algorithm === 'bidirectional' ? PFBidirectionalAgent : PFAStarAgent);
     this.agent = new Agent(cfg);
