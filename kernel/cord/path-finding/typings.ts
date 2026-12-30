@@ -29,6 +29,9 @@ export type PF_Grid = [
 /** 移动方向 (4:四方向 8:八方向) */
 export type PF_Directional = 4 | 8;
 
+/** 寻路算法 (astar: 默认 A*; bidirectional: 双向 A*) */
+export type PF_Algorithm = 'astar' | 'bidirectional';
+
 /** 地图配置 */
 export interface PF_MapConfig {
   /** 网格宽度 */
@@ -45,6 +48,8 @@ export interface PF_MapConfig {
   id: number;
   /** 方向 */
   directional: PF_Directional;
+  /** 寻路算法 (默认 astar; bidirectional 为双向 A*, 支持任意方向与权重) */
+  algorithm?: PF_Algorithm;
   /** 背景图像 */
   background: {
     /** 图像路径 */
