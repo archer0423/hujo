@@ -9,7 +9,7 @@
  *******************************************/
 
 import type { Constructor } from 'cc';
-import type { PFMapConfig } from './typings';
+import type { PFGrid, PFMapConfig } from './typings';
 import { PFAgent } from './agent';
 import { PFAStarAgent } from './astar';
 import { PFBidirectionalAgent } from './bidirectional';
@@ -25,6 +25,41 @@ export class PFMap {
     const Agent =
       agent ?? (cfg.algorithm === 'bidirectional' ? PFBidirectionalAgent : PFAStarAgent);
     this.agent = new Agent(cfg);
+  }
+
+  /** 寻路 */
+  public find(start: PFGrid, end: PFGrid): PFGrid[] | null {
+    return this.agent.find(start, end);
+  }
+
+  /** 能否到达 */
+  public canArrive(start: PFGrid, end: PFGrid): boolean {
+    return this.agent.canArrive(start, end);
+  }
+
+  /** 获取网格信息 */
+  public gridAt(row: number, col: number): PFGrid {
+    return this.agent.gridAt(row, col);
+  }
+
+  /** 是否可通行 */
+  public passable(row: number, col: number): boolean {
+    return this.agent.passable(row, col);
+  }
+
+  /** 是否越界 */
+  public isOutOfBounds(row: number, col: number): boolean {
+    return this.agent.isOutOfBounds(row, col);
+  }
+
+  /** 网格权重 */
+  public weight(row: number, col: number): number {
+    return this.agent.weight(row, col);
+  }
+
+  /** 相邻网格 */
+  public neighbours(row: number, col: number): PFGrid[] {
+    return this.agent.neighbours(row, col);
   }
 
   /** 寻路代理 */
