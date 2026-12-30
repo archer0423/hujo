@@ -12,6 +12,7 @@
 | `kernel/knot/auditor/` | [Auditor — 敏感词审计结点](auditor.md) |
 | `kernel/knot/cargo/` | [Cargo — 资产管理结点](cargo.md) |
 | `kernel/knot/gui/` | [Gui — 图形界面系统结点](gui.md)<br>[GUI 导航层族 — screen / menu / top / lead / trumpet / transition](gui-nav.md)<br>[GUI 弹层家族 — mask / load / toast / alert / dialog / popup](gui-overlay.md) |
+| `kernel/knot/http/` | [Http — HTTP 请求结点](http.md) |
 | `kernel/knot/hovering/` | [Hovering — 悬停结点](hovering.md) |
 | `kernel/knot/i18n/` | [I18n — 多语言结点](i18n.md) |
 | `kernel/knot/launcher/` | [Launcher — 启动器结点](launcher.md) |

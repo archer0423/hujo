@@ -82,6 +82,8 @@ export * from './knot/gui/world';
 export * from './knot/gui/world.typings';
 export * from './knot/hovering/hovering';
 export * from './knot/hovering/hovering.typings';
+export * from './knot/http/http';
+export * from './knot/http/http.typings';
 export * from './knot/i18n/i18n';
 export * from './knot/i18n/i18n.typings';
 export * from './knot/launcher/launcher';
