@@ -18,11 +18,22 @@ export abstract class PFAgent {
   protected readonly _diagonalFactor: number;
   /** 全图最小格子权重, 用于缩放启发值; 权重变动后需重新构造 */
   protected readonly _minWeight: number;
+  /** 寻路缓冲区, 用查询编号标记本次访问, 避免每次 find 重新分配和清空全图数组 */
+  protected _g: Float64Array;
+  protected _parent: Int32Array;
+  protected _gStamp: Uint32Array;
+  protected _closedStamp: Uint32Array;
+  protected _queryId = 0;
 
   public constructor(
     protected readonly _cfg: Pick<PF_MapConfig, 'rows' | 'cols' | 'grids' | 'directional'>
   ) {
     this._diagonalFactor = _cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
+    const size = _cfg.rows * _cfg.cols;
+    this._g = new Float64Array(size);
+    this._parent = new Int32Array(size);
+    this._gStamp = new Uint32Array(size);
+    this._closedStamp = new Uint32Array(size);
     // 非正数或非法权重按普通地面 1 处理, 避免零权重把全图启发值打成 0
     let minWeight = Infinity;
     for (const grid of _cfg.grids) {
@@ -114,7 +125,7 @@ export abstract class PFAgent {
       return null;
     }
 
-    const { rows, cols, grids } = this._cfg;
+    const { cols, grids } = this._cfg;
     const minWeight = this._minWeight;
     const startKey = start[0] * cols + start[1];
     const endKey = end[0] * cols + end[1];
@@ -122,9 +133,17 @@ export abstract class PFAgent {
       return [grids[startKey]];
     }
 
-    const g = new Float64Array(rows * cols).fill(Infinity);
-    const parent = new Int32Array(rows * cols).fill(-1);
-    const closed = new Uint8Array(rows * cols);
+    // 查询编号递增; 接近溢出时清零标记数组重来
+    let stamp = ++this._queryId;
+    if (stamp >= 0xffffffff) {
+      this._gStamp.fill(0);
+      this._closedStamp.fill(0);
+      stamp = this._queryId = 1;
+    }
+    const g = this._g;
+    const parent = this._parent;
+    const gStamp = this._gStamp;
+    const closedStamp = this._closedStamp;
     // 开放列表: 按 (f, h) 小顶堆排序, f 相同优先 h 小(更靠近终点), 重复项靠 closed 惰性跳过
     const hk: number[] = [];
     const hf: number[] = [];
@@ -182,12 +201,14 @@ export abstract class PFAgent {
     };
 
     g[startKey] = 0;
+    parent[startKey] = -1;
+    gStamp[startKey] = stamp;
     const h0 = this.heuristic(start[0], start[1], end, minWeight);
     push(startKey, h0, h0);
     while (hk.length) {
       const cur = pop();
-      if (closed[cur]) continue;
-      closed[cur] = 1;
+      if (closedStamp[cur] === stamp) continue;
+      closedStamp[cur] = stamp;
       if (cur === endKey) {
         const path: PF_Grid[] = [];
         for (let k = cur; k !== -1; k = parent[k]) {
@@ -199,7 +220,7 @@ export abstract class PFAgent {
       const cc = cur % cols;
       for (const nb of this.neighbours(cr, cc)) {
         const nk = nb[0] * cols + nb[1];
-        if (!nb[2] || closed[nk]) continue; // 不可通行 / 已在关闭列表
+        if (!nb[2] || closedStamp[nk] === stamp) continue; // 不可通行 / 已在关闭列表
         const diagonal = nb[0] !== cr && nb[1] !== cc;
         // 禁止贴墙角斜穿: 对角步要求两个相邻直角格都可通行
         if (diagonal && (!this.passable(cr, nb[1]) || !this.passable(nb[0], cc))) continue;
@@ -207,7 +228,8 @@ export abstract class PFAgent {
         const weight = Number.isFinite(nb[4]) && nb[4] > 0 ? nb[4] : 1;
         const stepCost = (diagonal ? Math.SQRT2 : 1) * weight;
         const ng = g[cur] + stepCost;
-        if (ng < g[nk]) {
+        if (gStamp[nk] !== stamp || ng < g[nk]) {
+          gStamp[nk] = stamp;
           g[nk] = ng;
           parent[nk] = cur;
           const nh = this.heuristic(nb[0], nb[1], end, minWeight);
