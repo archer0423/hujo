@@ -96,18 +96,19 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
       }
     };
     this.__inflight.set(key, item);
-    // onStart：仅发起方触发（请求真正发起时，重试不再触发）
-    const onStart = options?.onStart ?? this.options.onStart;
-    if (onStart !== undefined) {
-      this.__invoke(onStart, { method, url: full, body: body ?? '' } satisfies HttpStartInfo, 'onStart');
-    }
     item.promise = this.__send<T>(method, full, body, options, ctl).finally(() => {
       this.__inflight.delete(key);
     });
     item.promise.then(
       (res) => { this.__store(key, res, item.cacheWanted); },
       () => undefined
-    );    this.__notify(item.promise as Promise<HttpResponse<T>>, options);
+    );
+    // onStart：仅发起方触发（请求真正发起时，重试不再触发）；置于 promise 注册后，避免回调内同步重入同 key 导致去重失效
+    const onStart = options?.onStart ?? this.options.onStart;
+    if (onStart !== undefined) {
+      this.__invoke(onStart, { method, url: full, body: body ?? '' } satisfies HttpStartInfo, 'onStart');
+    }
+    this.__notify(item.promise as Promise<HttpResponse<T>>, options);
     return item.promise as Promise<HttpResponse<T>>;
   }
 
@@ -336,9 +337,6 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
    */
   private __store(key: string, res: HttpResponse<unknown>, cacheWanted: boolean) {
     if (!cacheWanted || !res.ok) {
-      return;
-    }
-    if (!cacheWanted) {
       return;
     }
 

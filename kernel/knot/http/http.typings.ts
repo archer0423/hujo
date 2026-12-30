@@ -96,7 +96,10 @@ export interface HttpOptions extends KnotOptions {
   onAbort?: HttpAbortCallback;
 }
 
-/** 单次请求覆盖项（未提供的字段回退结点配置） */
+/**
+ * 单次请求覆盖项（未提供的字段回退结点配置）
+ * @tip 并入已存在请求（复用）时，传输类选项 headers/parser/timeout/retry 不生效（以发起方为准）；仅回调与 cache 生效
+ */
 export interface HttpRequestOptions {
   /** 请求头（覆盖结点配置） */
   headers?: Record<string, string>;
