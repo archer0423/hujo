@@ -62,3 +62,9 @@ export interface PF_MapConfig {
     offset: [number, number];
   };
 }
+
+/** 寻路代理配置 */
+export type PF_AgentConfig = Pick<
+  PF_MapConfig,
+  'rows' | 'cols' | 'grids' | 'directional'
+>;
