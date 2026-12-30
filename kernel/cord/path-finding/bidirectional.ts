@@ -37,7 +37,7 @@ export class PFBidirectionalAgent extends PFAgent {
 
   // protected
 
-  protected __search(
+  protected _search(
     start: PFGrid,
     end: PFGrid,
     startKey: number,
@@ -45,9 +45,9 @@ export class PFBidirectionalAgent extends PFAgent {
   ): PFGrid[] | null {
     // 1. 准备本次查询: 取地图配置、全图最小权重与新的查询编号
     //    用查询编号同时标记正反两侧的访问状态, 避免每次寻路都清空整张表
-    const { rows, cols, grids } = this.__cfg;
-    const minWeight = this.__minWeight;
-    const stamp = this.__nextStamp(this.__gsF, this.__csF, this.__gsB, this.__csB);
+    const { rows, cols, grids } = this._cfg;
+    const minWeight = this._minWeight;
+    const stamp = this._nextStamp(this.__gsF, this.__csF, this.__gsB, this.__csB);
     const gF = this.__gF;
     const pF = this.__pF;
     const gsF = this.__gsF;
@@ -56,7 +56,7 @@ export class PFBidirectionalAgent extends PFAgent {
     const pB = this.__pB;
     const gsB = this.__gsB;
     const csB = this.__csB;
-    const offsets = this.__offsets;
+    const offsets = this._offsets;
     const hF = new PFHeap(this.__posF);
     const hB = new PFHeap(this.__posB);
 
@@ -69,9 +69,9 @@ export class PFBidirectionalAgent extends PFAgent {
     gB[endKey] = 0;
     pB[endKey] = -1;
     gsB[endKey] = stamp;
-    const h0 = this.heuristic(start[0], start[1], end, minWeight);
+    const h0 = this._heuristic(start[0], start[1], end, minWeight);
     hF.push(startKey, h0, h0, false);
-    const b0 = this.heuristic(end[0], end[1], start, minWeight);
+    const b0 = this._heuristic(end[0], end[1], start, minWeight);
     hB.push(endKey, b0, b0, false);
     // mu: 当前已找到的最短完整路径代价 (上界); meet: 两侧交汇的格子
     let mu = Infinity;
@@ -114,7 +114,7 @@ export class PFBidirectionalAgent extends PFAgent {
       // 5. 权重方向: 正向边 cur→nb 的代价乘 nb 的权重 (在下方正向分支计算)
       //    反向扩展从 cur 走反向边到 nb, 对应前向边 nb→cur, 代价应乘 cur 的权重
       //    backWeight 即反向扩展使用的权重; 正向不需要额外权重
-      const backWeight = forward ? 1 : this.__normalizeWeight(grids[cur][4]);
+      const backWeight = forward ? 1 : this._normalizeWeight(grids[cur][4]);
       for (let oi = 0; oi < offsets.length; oi++) {
         const dr = offsets[oi][0];
         const dc = offsets[oi][1];
@@ -135,14 +135,14 @@ export class PFBidirectionalAgent extends PFAgent {
         const base = diagonal ? Math.SQRT2 : 1;
         if (forward) {
           // 7. 正向松弛: 新代价 = gF[cur] + 步长 × 目标格权重
-          const ng = gF[cur] + base * this.__normalizeWeight(nb[4]);
+          const ng = gF[cur] + base * this._normalizeWeight(nb[4]);
           // seen 表示节点已在正向堆中 -> push 内执行 decrease-key
           const seen = gsF[nk] === stamp;
           if (!seen || ng < gF[nk]) {
             gsF[nk] = stamp;
             gF[nk] = ng;
             pF[nk] = cur;
-            const nh = this.heuristic(nr, nc, end, minWeight);
+            const nh = this._heuristic(nr, nc, end, minWeight);
             hF.push(nk, ng + nh, nh, seen);
             // 若反向已发现 nk, 用 ng + 反向 g 更新候选解
             if (gsB[nk] === stamp) {
@@ -162,7 +162,7 @@ export class PFBidirectionalAgent extends PFAgent {
             gsB[nk] = stamp;
             gB[nk] = ng;
             pB[nk] = cur;
-            const nh = this.heuristic(nr, nc, start, minWeight);
+            const nh = this._heuristic(nr, nc, start, minWeight);
             hB.push(nk, ng + nh, nh, seen);
             // 若正向已发现 nk, 用正向 g + ng 更新候选解
             if (gsF[nk] === stamp) {

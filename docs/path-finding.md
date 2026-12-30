@@ -24,11 +24,11 @@ PFMap                         地图门面，持有 cfg 与 agent
 PFAgent（抽象基类）
   ├── 地图访问：isOutOfBounds / gridAt / passable / hidden / transparent / visible / weight / neighbours
   ├── 查询入口：find / canArrive
-  └── 扩展点：heuristic / __search / __normalizeWeight / __nextStamp
+  └── 扩展点：_heuristic / _search / _normalizeWeight / _nextStamp
 ```
 
 - **PFMap**：地图门面。构造时接收完整 `PFMapConfig`，根据显式传入的代理类或 `cfg.algorithm` 创建 `PFAStarAgent` / `PFBidirectionalAgent`；同时把常用查询与寻路方法委托给 `agent`，业务侧通常只需要持有 `PFMap`。
-- **PFAgent**：抽象基类，统一实现地图查询、起终点校验、同格短路、启发函数与查询编号管理，把具体搜索留给子类的 `protected abstract __search(start, end, startKey, endKey)`。
+- **PFAgent**：抽象基类，统一实现地图查询、起终点校验、同格短路、启发函数与查询编号管理，把具体搜索留给子类的 `protected abstract _search(start, end, startKey, endKey)`。
 - **PFAStarAgent**：普通 A*。使用类型化数组保存 `g`、父节点、访问标记与堆内位置，用查询编号（stamp）代替每次查询清空数组；通过索引堆支持 decrease-key。
 - **PFBidirectionalAgent**：双向 A*。正向、反向各维护一套类型化数组与一个 `PFHeap`，每次优先扩展 `f` 较小的一侧，并用已找到的最优上界 `mu` 剪枝。
 - **PFHeap**：内部使用的索引二叉小顶堆，按 `(f, h)` 排序（`f` 相同优先 `h` 更小），支持 decrease-key；不包含在 `kernel/index.ts` 的公开导出中。
@@ -43,7 +43,7 @@ flowchart TD
     C -- 否 --> N["返回 null"]
     C -- 是 --> D{"startKey === endKey?"}
     D -- 是 --> S["返回 [start]"]
-    D -- 否 --> E["子类 __search(start, end, startKey, endKey)"]
+    D -- 否 --> E["子类 _search(start, end, startKey, endKey)"]
     E --> F["PFHeap 取 f 最小节点"]
     F --> G{"A*: 到达终点?<br/>双向 A*: 达到终止条件?"}
     G -- 否 --> H["扩展邻居<br/>边界检查 / 可通行 / 禁止切角 / 乘格子权重"]
@@ -56,7 +56,7 @@ flowchart TD
 **普通 A*（`PFAStarAgent`）**
 
 1. 用 `startKey = start[0] * cols + start[1]`、`endKey` 作为格子的一维索引。
-2. 起点入堆，`g = 0`，`f = heuristic(start, end)`。
+2. 起点入堆，`g = 0`，`f = _heuristic(start, end)`。
 3. 每次弹出 `f` 最小的节点；若为终点则结束，否则遍历四方向或八方向邻居。
 4. 邻居必须在地图内、可通行；八方向时禁止切角：要求两个正交相邻格都可通行。
 5. 边代价 = 方向基础代价（直走 `1`，斜走 `√2`）× **目标格权重**；若新路径更优则更新 `g`、`parent`，并压堆或 decrease-key。
@@ -74,13 +74,13 @@ flowchart TD
 
 - **输入**：`PFMapConfig` 提供 `rows`、`cols`、`grids`、`directional`（`4` 或 `8`）以及可选的 `algorithm`。`grids` 是按行优先（row-major）排列的 `PFGrid` 元组数组，每个元组为 `[row, col, pass, visibility, weight]`，一维索引为 `row * cols + col`。
 - **查询**：`find(start, end)` 接收两个 `PFGrid` 引用；先检查起终点是否可通行，再判断是否同一格，最后交给具体算法搜索。返回值为按起点到终点顺序排列的 `PFGrid[]`，不可达或起终点不可通行时返回 `null`。
-- **权重归一化**：非有限数（`NaN`、`Infinity`）或 `<= 0` 的权重按 `1` 处理；构造代理时扫描所有可通行格计算最小权重 `__minWeight`，并用它缩放启发值，保证权重变化时启发函数仍然可采纳。
+- **权重归一化**：非有限数（`NaN`、`Infinity`）或 `<= 0` 的权重按 `1` 处理；构造代理时扫描所有可通行格计算最小权重 `_minWeight`，并用它缩放启发值，保证权重变化时启发函数仍然可采纳。
 - **可见性**：`visibility` 为 `0/1/2` 时分别对应 `hidden` / `transparent` / `visible`，只提供查询辅助，不参与寻路判断。
 - **邻居查询**：`neighbours(row, col)` 返回地图边界内的所有相邻 `PFGrid`，不筛选是否可通行，也不执行切角检查。
 
 ### 关键决策
 
-- **类型化数组 + 查询编号**：每个代理在构造时为 `rows * cols` 个格子分配类型化数组；每次查询只递增 `__queryId`，用 stamp 判断某格是否已访问/已有 `g` 值，避免每次寻路都清空整张表。编号达到 `0xffffffff` 时清空所有标记数组并重置为 `1`（实际几乎不会触发）。
+- **类型化数组 + 查询编号**：每个代理在构造时为 `rows * cols` 个格子分配类型化数组；每次查询只递增 `_queryId`，用 stamp 判断某格是否已访问/已有 `g` 值，避免每次寻路都清空整张表。编号达到 `0xffffffff` 时清空所有标记数组并重置为 `1`（实际几乎不会触发）。
 - **最小权重缩放启发值**：权重是边代价的乘数，若直接用无权重距离做启发值，在权重小于 `1` 的地图上会高估代价而失去可采纳性。因此以全图最小权重缩放曼哈顿/八度距离，既支持任意正权重，又保持 A* 的最优性。
 - **禁止切角**：八方向移动要求两个正交邻格都可通行，避免角色从两个阻挡格的缝隙中斜穿。这与部分寻路库允许切角的默认行为不同，属于有意的地图规则。
 - **分离算法子类**：`PFAgent` 只保留共享的地图访问与查询框架，A* 与双向 A* 各自维护缓冲区和堆；`PFMap` 既支持 `cfg.algorithm` 配置，也支持显式传入 `Constructor<PFAgent>`，便于扩展自定义算法。
@@ -238,10 +238,10 @@ const next = map.find(map.gridAt(0, 0), map.gridAt(7, 9));
 | `neighbours(row, col)` | 边界内的相邻格子 |
 | `find(start, end)` | 寻路入口，统一做可通行与同格检查 |
 | `canArrive(start, end)` | 是否可到达 |
-| `protected heuristic(row, col, end, minWeight?)` | 启发函数（4 方向曼哈顿 / 8 方向八度距离） |
-| `protected __search(start, end, startKey, endKey)` | 抽象搜索实现，子类必须实现 |
-| `protected __normalizeWeight(raw)` | 非法/非正权重归一化为 `1` |
-| `protected __nextStamp(...stamps)` | 生成查询编号，溢出时清空标记数组 |
+| `protected _heuristic(row, col, end, minWeight?)` | 启发函数（4 方向曼哈顿 / 8 方向八度距离） |
+| `protected _search(start, end, startKey, endKey)` | 抽象搜索实现，子类必须实现 |
+| `protected _normalizeWeight(raw)` | 非法/非正权重归一化为 `1` |
+| `protected _nextStamp(...stamps)` | 生成查询编号，溢出时清空标记数组 |
 
 **类型**
 
@@ -280,7 +280,7 @@ class MyAgent extends PFAgent {
     super(cfg);
   }
 
-  protected __search(
+  protected _search(
     start: PFGrid,
     end: PFGrid,
     startKey: number,
@@ -300,13 +300,13 @@ const map = new PFMap(cfg, MyAgent);
 - **越界与非法输入**：`gridAt`、`passable`、`weight` 等方法在越界时会抛出 `'超出边界啦~'`；`find` 会先检查起点和终点是否可通行，因此传入越界 `PFGrid` 同样会抛错。
 - **起终点规则**：起点或终点不可通行时 `find` 返回 `null`；起点与终点为同一格且可通行时返回 `[start]`；不可达返回 `null`。
 - **八方向禁止切角**：斜向移动要求两个正交邻格都可通行，即使斜向目标格本身可通行，也不会从两个阻挡格之间穿过。这会让某些地图的路径比允许切角的算法更长，属于预期行为。
-- **权重语义与缓存**：权重是进入该格子的代价乘数；非法或非正权重按 `1` 处理。代理在构造时缓存全图最小权重 `__minWeight` 并用于缩放启发值，因此：
+- **权重语义与缓存**：权重是进入该格子的代价乘数；非法或非正权重按 `1` 处理。代理在构造时缓存全图最小权重 `_minWeight` 并用于缩放启发值，因此：
   - 只修改阻挡状态、或把权重提高到不低于原最小权重时，可直接复用原代理；
   - 若修改后出现更小的可通行格权重（包括原本阻挡的格子被打开且权重更小），应重新构造 `PFMap` / `PFAgent`，否则启发值可能高估代价，导致路径不再保证最优。
-- **权重查询**：`weight(row, col)` 返回网格元组中的原始值；寻路内部使用的是经过 `__normalizeWeight` 归一化后的值。
+- **权重查询**：`weight(row, col)` 返回网格元组中的原始值；寻路内部使用的是经过 `_normalizeWeight` 归一化后的值。
 - **可见性不参与寻路**：`hidden` / `transparent` / `visible` 只是读取 `visibility` 字段的辅助方法，搜索不会根据可见性过滤格子。`PFMap` 未镜像这三个方法，需要时通过 `map.agent.hidden(...)` 等调用。
 - **`neighbours` 不筛选阻挡**：返回的是边界内的全部相邻格子，调用方若用于移动或 AI 决策，需要自行检查 `passable`，并注意八方向切角规则。
 - **内存与性能**：代理构造时按 `rows * cols` 分配类型化数组，普通 A* 每格约 24 字节（`g` 8 字节 + `parent` / 两套标记 / 堆位置各 4 字节），双向 A* 为两套约 48 字节/格，另加堆的数组开销。路径查询本身通过 stamp 复用缓冲区，不会重复分配整表。双向 A* 不保证在所有地图上都更快（开放地图上普通 A* 可能更优），应按地图形态实测选择。
 - **启发函数与步代价**：八方向使用精确的 `√2` 作为对角步代价，并对应八度距离启发函数；不要只修改步代价或只修改启发函数，否则会破坏可采纳性并得到次优路径。
-- **公开导出范围**：`PFHeap` 不包含在 `kernel/index.ts` 的导出中；若直接继承 `PFAgent`，需要自行实现 `protected __search`。`PFAgentConfig` 只包含 `rows`、`cols`、`grids`、`directional`，直接构造代理时不必提供 `PFMapConfig` 的元数据字段。
+- **公开导出范围**：`PFHeap` 不包含在 `kernel/index.ts` 的导出中；若直接继承 `PFAgent`，需要自行实现 `protected _search`。`PFAgentConfig` 只包含 `rows`、`cols`、`grids`、`directional`，直接构造代理时不必提供 `PFMapConfig` 的元数据字段。
 - **引用语义**：`PFMap` 与代理持有传入 `cfg.grids` 的引用，`find` 返回的路径元素也是原始 `PFGrid` 对象；修改返回值中的格子字段会同步影响地图数据。

@@ -18,25 +18,25 @@ import type { PFAgentConfig, PFGrid } from './typings';
 export abstract class PFAgent {
   // public
 
-  public constructor(protected readonly __cfg: PFAgentConfig) {
-    this.__diagonalFactor = __cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
-    this.__offsets =
-      __cfg.directional === 4
+  public constructor(protected readonly _cfg: PFAgentConfig) {
+    this.__diagonalFactor = _cfg.directional === 4 ? 0 : Math.SQRT2 - 2;
+    this._offsets =
+      _cfg.directional === 4
         ? [[0, 1], [0, -1], [-1, 0], [1, 0]]
         : [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
     // 非正数或非法权重按普通地面 1 处理, 避免零权重把全图启发值打成 0
     let minWeight = Infinity;
-    for (const grid of __cfg.grids) {
+    for (const grid of _cfg.grids) {
       if (grid[2] !== 1) continue;
-      const w = this.__normalizeWeight(grid[4]);
+      const w = this._normalizeWeight(grid[4]);
       if (w < minWeight) minWeight = w;
     }
-    this.__minWeight = isFinite(minWeight) ? minWeight : 1;
+    this._minWeight = isFinite(minWeight) ? minWeight : 1;
   }
 
   /** 越界检测 (越界返回 true) */
   public isOutOfBounds(row: number, col: number): boolean {
-    return row < 0 || row >= this.__cfg.rows || col < 0 || col >= this.__cfg.cols;
+    return row < 0 || row >= this._cfg.rows || col < 0 || col >= this._cfg.cols;
   }
 
   /** 获取网格信息 */
@@ -44,7 +44,7 @@ export abstract class PFAgent {
     if (this.isOutOfBounds(row, col)) {
       throw new Error('超出边界啦~');
     }
-    return this.__cfg.grids[row * this.__cfg.cols + col];
+    return this._cfg.grids[row * this._cfg.cols + col];
   }
 
   /** 是否可通行 */
@@ -75,7 +75,7 @@ export abstract class PFAgent {
   /** 相邻网格 */
   public neighbours(row: number, col: number): PFGrid[] {
     const grids: PFGrid[] = [];
-    switch (this.__cfg.directional) {
+    switch (this._cfg.directional) {
       case 4:
         this.__neighbours(row, col + 1, grids); // 上
         this.__neighbours(row, col - 1, grids); // 下
@@ -101,13 +101,13 @@ export abstract class PFAgent {
     if (!this.passable(start[0], start[1]) || !this.passable(end[0], end[1])) {
       return null;
     }
-    const cols = this.__cfg.cols;
+    const cols = this._cfg.cols;
     const startKey = start[0] * cols + start[1];
     const endKey = end[0] * cols + end[1];
     if (startKey === endKey) {
-      return [this.__cfg.grids[startKey]];
+      return [this._cfg.grids[startKey]];
     }
-    return this.__search(start, end, startKey, endKey);
+    return this._search(start, end, startKey, endKey);
   }
 
   /** 能否到达 */
@@ -118,7 +118,7 @@ export abstract class PFAgent {
   // protected
 
   /** 具体搜索算法 */
-  protected abstract __search(
+  protected abstract _search(
     start: PFGrid,
     end: PFGrid,
     startKey: number,
@@ -136,7 +136,7 @@ export abstract class PFAgent {
    * 权重: 每步代价 = 方向基础代价 × 格子权重, 最小权重为 minWeight,
    * 因此实际代价不低于 (无权重下界 × minWeight), 启发值乘上它仍可采纳。
    */
-  protected heuristic(row: number, col: number, end: PFGrid, minWeight = 1): number {
+  protected _heuristic(row: number, col: number, end: PFGrid, minWeight = 1): number {
     const dr = Math.abs(row - end[0]);
     const dc = Math.abs(col - end[1]);
     const diagonal = dr < dc ? dr : dc;
@@ -144,28 +144,28 @@ export abstract class PFAgent {
   }
 
   /** 非正数或非法权重按普通地面 1 处理 */
-  protected __normalizeWeight(raw: number): number {
+  protected _normalizeWeight(raw: number): number {
     return Number.isFinite(raw) && raw > 0 ? raw : 1;
   }
 
   /** 生成查询编号, 溢出时清空所有标记数组 (约 42 亿次查询才会触发) */
-  protected __nextStamp(...stamps: Uint32Array[]): number {
-    let stamp = ++this.__queryId;
+  protected _nextStamp(...stamps: Uint32Array[]): number {
+    let stamp = ++this._queryId;
     if (stamp >= 0xffffffff) {
       for (const array of stamps) {
         array.fill(0);
       }
-      stamp = this.__queryId = 1;
+      stamp = this._queryId = 1;
     }
     return stamp;
   }
 
   /** 全图最小格子权重, 用于缩放启发值; 权重变动后需重新构造 */
-  protected readonly __minWeight: number;
+  protected readonly _minWeight: number;
   /** 邻居方向偏移, 构造时按方向数固定 */
-  protected readonly __offsets: [number, number][];
+  protected readonly _offsets: [number, number][];
   /** 查询编号 */
-  protected __queryId = 0;
+  protected _queryId = 0;
 
   // private
 
