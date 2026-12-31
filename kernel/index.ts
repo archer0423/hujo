@@ -106,6 +106,8 @@ export * from './knot/tabular/tabular';
 export * from './knot/tabular/tabular.typings';
 export * from './knot/timer/timer';
 export * from './knot/timer/timer.typings';
+export * from './knot/ws/codec/pb.codec';
+export * from './knot/ws/codec/pb.typings';
 export * from './knot/ws/ws';
 export * from './knot/ws/ws.typings';
 // muscle

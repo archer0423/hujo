@@ -65,11 +65,12 @@ flowchart TD
 - **二进制统一 ArrayBuffer** — 建连后设置 `binaryType = 'arraybuffer'`，避免浏览器默认 Blob 无法被默认解码器处理。
 - **默认编解码器** — 解码：文本尝试 `JSON.parse`，失败返回原文，二进制原样返回；编码：文本/二进制原样发送，其余 `JSON.stringify`。业务可通过 `decoder`/`encoder` 覆盖。
 - **心跳绕过 encoder** — 心跳内容属于协议层数据，由 `__rawSend` 原样发送，不受业务封包格式影响。
+- **Protobuf 编解码器可选外置** — `codec/` 下的 `pb.codec.ts` 提供独立的 protobuf wire-format 编解码器 `PbCodec`，零依赖，业务按 schema 描述接入 `encoder`/`decoder`；不使用时不产生开销。
 
 ### 依赖关系
 
 - **上游**：仅依赖 `core/knot`（`Knot` 基类）与 `skill/might`（`RunSync` 回调隔离）；`logger` 由基类经 `journal` 提供。`deps: []`。
-- **下游**：由 `kernel/index.ts` 导出（`ws.ts` + `ws.typings.ts`），在 `bootloader.ts` 注册后被业务层使用。
+- **下游**：由 `kernel/index.ts` 导出（`ws.ts` + `ws.typings.ts` + `codec/pb.codec.ts` + `codec/pb.typings.ts`），在 `bootloader.ts` 注册后被业务层使用。
 
 ## 使用手册
 
@@ -114,6 +115,85 @@ await ioc.attach(app);
 | `close()` | 主动关闭，不触发自动重连 |
 | `send(data)` | 经 `encoder` 封包后发送，未连接或编码失败返回 `false` |
 
+### Protobuf 编解码器
+
+`codec/pb.codec.ts` 提供可选的 Protobuf（wire format）编解码器 `PbCodec`，零依赖、不解析 `.proto` 文件，用字段数组描述 schema。`codec/pb.io.ts`（wire 读写器）与 `codec/pb.ts`（消息体编解码）是内部实现，不对外导出，业务只通过 `PbCodec` 使用：
+
+```ts
+import { type PbSchema } from '@hujo/index';
+
+const ChatSchema: PbSchema = [
+  { id: 1, name: 'uid', type: 'int64' },
+  { id: 2, name: 'text', type: 'string' },
+  { id: 3, name: 'tags', type: 'string', repeated: true },
+  { id: 4, name: 'pos', type: 'message', message: [
+    { id: 1, name: 'x', type: 'float' },
+    { id: 2, name: 'y', type: 'float' }
+  ] }
+];
+```
+
+| 类型 | 编码 |
+| --- | --- |
+| `int32` / `int64` / `uint32` / `uint64` | varint（`int32/int64` 负数按 64 位补码） |
+| `sint32` / `sint64` | zigzag varint |
+| `bool` / `enum` | varint（`enum` 为整数） |
+| `fixed32` / `sfixed32` / `float` | 4 字节小端 |
+| `fixed64` / `sfixed64` / `double` | 8 字节小端 |
+| `string` | UTF-8，length-delimited |
+| `bytes` | length-delimited；编码接受 `ArrayBuffer | Uint8Array`，解码返回 `ArrayBuffer` |
+| `message` | 嵌套消息（需提供 `message` schema） |
+
+- **repeated** — 标量类型按 packed 编码，解码兼容 packed 与非 packed；`string/bytes/message` 逐条编码。
+- **字段规则** — 编码时值为 `undefined/null` 的字段与空 repeated 数组跳过；解码时未出现的字段不填充默认值，未知字段按 wire 类型跳过。
+- **wire 校验** — 解码时字段 wire 类型与 schema 不匹配会抛错，由 Ws 的 `onMessage` 解码异常路径记录日志并丢弃该消息。
+
+**多消息类型（PbCodec 统一编解码器）**
+
+一条连接上收发多种消息时，使用 `PbCodec` 类按消息号注册/注销 schema，统一处理编解码。协议包由 6 字节自定义消息头 + 消息体构成（头部字段均为 uint16，默认大端，可在构造时传入 `'little'` 指定小端）：
+
+| 偏移 | 长度 | 字段 | 说明 |
+| --- | --- | --- | --- |
+| 0 | 2 | 消息号 | uint16（0..65535），用于映射 schema |
+| 2 | 2 | 请求号 | uint16（1..65535），编码时自动分配，从 1 开始，65535 后回到 1 循环 |
+| 4 | 2 | 消息体长度 | uint16，消息体字节数（上限 65535） |
+| 6 | 长度 | 消息体 | 按消息号对应 schema 编码的 protobuf 数据 |
+
+```ts
+import { PbCodec } from '@hujo/index';
+
+const codec = new PbCodec(); // 默认大端；小端：new PbCodec('little')
+codec.register(1001, [{ id: 1, name: 'uid', type: 'int64' }]);
+codec.register(1002, ChatSchema);
+
+ioc.register(Ws, {
+  // ...
+  encoder: codec.encoder,
+  decoder: codec.decoder,
+  onMessage: (packet) => { /* { msgId, seq, data } */ }
+});
+
+// 业务发送：{ msgId, data, seq? }，seq 省略时自动分配
+ws.send({ msgId: 1002, data: { uid: 1, text: 'hi' } });
+
+// 直接编解码协议包
+const bytes = codec.encoder({ msgId: 1002, data: { uid: 1, text: 'hi' } }); // 6 字节头 + 消息体
+const packet = codec.decoder(bytes); // { msgId: 1002, seq: 1, data: { uid: 1, text: 'hi' } }
+
+// 注销（注销后该消息号编解码抛错）
+codec.unregister(1001);
+```
+
+| API | 说明 |
+| --- | --- |
+| `new PbCodec(endian?)` | 创建编解码器；`endian` 为 `'big'`（默认）或 `'little'`，决定消息头字节序 |
+| `register(msgId, schema)` | 注册消息号的 schema（重复注册覆盖；消息号 0..65535） |
+| `unregister(msgId)` | 注销消息号 |
+| `encoder` / `decoder` | 协议包编解码函数，可直接配给 `WsOptions.encoder/decoder`：收发 `{ msgId, data, seq? }` / 返回 `{ msgId, seq, data }` |
+
+- 未注册消息号、头部长度不足 6 字节、头部长度字段与实际消息体不符、消息体超过 65535 字节、请求号不在 1..65535 时都会抛错；由 Ws 解码异常路径记录日志并丢弃该消息。
+- 编码失败（未注册、参数非法、编码出错）不会消耗请求号。
+
 ### 回调参数
 
 | 回调 | 参数 |
@@ -129,6 +209,8 @@ await ioc.attach(app);
 - **发送前判连接** — `send` 未连接时直接返回 `false`，不做离线缓冲；需要排队发送请由业务层在 `onOpen` 后发起。
 - **心跳内容不经 encoder** — `heartbeatPayload` 为原始文本或二进制（`ArrayBuffer`），直接写入 socket，业务无需关心其封包格式。
 - **心跳内容由业务定义** — 结点只负责定时发送 `heartbeatPayload` 与超时检测；服务端需对该内容返回任意消息（如 `pong`）才能维持连接存活判定。
+- **Protobuf 64 位字段用 number 表示** — 编解码内部使用 `BigInt` 处理 64 位整数，返回值统一为 `number`（超过 2^53 会丢精度）；需要精确大整数时不要用 64 位字段。
+- **schema 需手写** — 编解码器不解析 `.proto` 文件，字段号/类型需与对端保持一致；同一非 repeated 字段重复出现时后者覆盖（不合并嵌套消息）。
 - **小游戏事件字段差异** — `onclose` 事件的 `code/reason` 在个别运行时可能缺失，缺省回退为 `0 / ''`。
 - **主动关闭后立即重连** — `close()` 后立刻 `connect()` 会丢弃 CLOSING 的旧连接并新建，旧连接迟到的 `onclose` 被守卫忽略，不会再触发 `onClose`。
 - **自检脚本** — `node scripts/check-ws.mjs`（或 `npm run check:ws`）用 mock `WebSocket` 覆盖重连、心跳、重入场景。

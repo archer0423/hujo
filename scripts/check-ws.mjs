@@ -3,7 +3,8 @@
  *
  * 编译 ws 结点到临时目录后运行断言，覆盖：地址拼接、编解码、心跳超时重连、
  * onClose 内重连、close 后立即 connect、重连等待中手动 connect、onerror 兜底、
- * 重连上限、心跳保活、connect 清理心跳超时、日志脱敏、onReconnect 内 close、onopen 重置重连计数。
+ * 重连上限、心跳保活、connect 清理心跳超时、日志脱敏、onReconnect 内 close、onopen 重置重连计数；
+ * 以及 Protobuf 编解码（golden 字节、各标量类型、repeated、嵌套消息、未知字段跳过、与 Ws 集成）。
  *
  * 用法：node scripts/check-ws.mjs
  */
@@ -65,6 +66,9 @@ function loadWs() {
       [
         tsc,
         resolve(hujoDir, 'kernel/knot/ws/ws.ts'),
+        resolve(hujoDir, 'kernel/knot/ws/codec/pb.io.ts'),
+        resolve(hujoDir, 'kernel/knot/ws/codec/pb.ts'),
+        resolve(hujoDir, 'kernel/knot/ws/codec/pb.codec.ts'),
         '--outDir',
         outDir,
         '--module',
@@ -94,7 +98,10 @@ function loadWs() {
   writeFileSync(join(outDir, 'node_modules/cc/index.js'), 'module.exports = {};\n');
 
   const require = createRequire(import.meta.url);
-  return require(join(outDir, 'knot/ws/ws.js')).Ws;
+  return {
+    Ws: require(join(outDir, 'knot/ws/ws.js')).Ws,
+    Pb: require(join(outDir, 'knot/ws/codec/pb.codec.js'))
+  };
 }
 
 async function checkBasicAndHeartbeat(Ws) {
@@ -419,10 +426,277 @@ async function checkOpenResetsAttempt(Ws) {
   await ws.detach();
 }
 
+async function checkPb(Ws, Pb) {
+  const hex = (buffer) =>
+    Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join(' ');
+  // 经 PbCodec 编解码裸消息体（截掉 / 拼上 6 字节消息头）
+  const bodyCodec = (schema) => {
+    const c = new Pb.PbCodec();
+    c.register(1, schema);
+    return c;
+  };
+  const encodeBody = (schema, value) => bodyCodec(schema).encoder({ msgId: 1, data: value, seq: 1 }).slice(6);
+  const decodeBody = (schema, data) => {
+    const body = new Uint8Array(data);
+    const pkt = new ArrayBuffer(6 + body.byteLength);
+    const view = new DataView(pkt);
+    view.setUint16(0, 1);
+    view.setUint16(2, 1);
+    view.setUint16(4, body.byteLength);
+    new Uint8Array(pkt, 6).set(body);
+    return bodyCodec(schema).decoder(pkt).data;
+  };
+  const simple = [
+    { id: 1, name: 'a', type: 'int32' },
+    { id: 2, name: 'b', type: 'string' }
+  ];
+
+  // golden 字节：int32 150 + string 'hi'
+  assert.equal(hex(encodeBody(simple, { a: 150, b: 'hi' })), '08 96 01 12 02 68 69');
+  // int32 负数按 64 位补码 10 字节
+  assert.equal(hex(encodeBody(simple, { a: -1 })), '08 ff ff ff ff ff ff ff ff ff 01');
+  // sint32 -1 → zigzag 1
+  assert.equal(hex(encodeBody([{ id: 1, name: 'a', type: 'sint32' }], { a: -1 })), '08 01');
+  // packed repeated（protobuf 官方示例：field 4 = [3, 270, 86942]）
+  assert.equal(
+    hex(encodeBody([{ id: 4, name: 'v', type: 'int32', repeated: true }], { v: [3, 270, 86942] })),
+    '22 06 03 8e 02 9e a7 05'
+  );
+  // double 1.5
+  assert.equal(
+    hex(encodeBody([{ id: 1, name: 'v', type: 'double' }], { v: 1.5 })),
+    '09 00 00 00 00 00 00 f8 3f'
+  );
+
+  // repeated 字段传非数组抛错
+  assert.throws(() =>
+    encodeBody([{ id: 1, name: 'tags', type: 'string', repeated: true }], { tags: 'abc' })
+  );
+  // 空消息体 / string 字段非字符串抛错
+  assert.throws(() => encodeBody([{ id: 1, name: 's', type: 'string' }], null));
+  assert.throws(() => encodeBody([{ id: 1, name: 's', type: 'string' }], { s: 123 }));
+  // 畸形 UTF-8（截断、非法 continuation）
+  assert.throws(() =>
+    decodeBody([{ id: 1, name: 's', type: 'string' }], new Uint8Array([0x0a, 0x01, 0xe4]).buffer)
+  );
+  assert.throws(() =>
+    decodeBody(
+      [{ id: 1, name: 's', type: 'string' }],
+      new Uint8Array([0x0a, 0x02, 0xe4, 0x41]).buffer
+    )
+  );
+  // tag 超出安全整数范围
+  assert.throws(() =>
+    decodeBody([], new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]).buffer)
+  );
+  // uint32 / int32 越界值按 32 位截断
+  const uint32Schema = [{ id: 1, name: 'v', type: 'uint32' }];
+  assert.equal(decodeBody(uint32Schema, encodeBody(uint32Schema, { v: 4294967296 })).v, 0);
+  const int32Schema = [{ id: 1, name: 'v', type: 'int32' }];
+  assert.equal(decodeBody(int32Schema, encodeBody(int32Schema, { v: 2147483648 })).v, -2147483648);
+  // 第 10 字节溢出的非法 64 位 varint
+  assert.throws(() =>
+    decodeBody(
+      [{ id: 1, name: 'v', type: 'int64' }],
+      new Uint8Array([0x08, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]).buffer
+    )
+  );
+  // 嵌套层级过深
+  const deepSchema = [{ id: 1, name: 'child', type: 'message', message: undefined }];
+  deepSchema[0].message = deepSchema;
+  let deepValue = {};
+  for (let i = 0; i < 102; i++) deepValue = { child: deepValue };
+  assert.throws(() => decodeBody(deepSchema, encodeBody(deepSchema, deepValue)));
+
+  const childSchema = [
+    { id: 1, name: 'x', type: 'int32' },
+    { id: 2, name: 'y', type: 'string' }
+  ];
+  const schema = [
+    { id: 1, name: 'a', type: 'int32' },
+    { id: 2, name: 'b', type: 'string' },
+    { id: 3, name: 'c', type: 'bool' },
+    { id: 4, name: 'd', type: 'sint32' },
+    { id: 5, name: 'e', type: 'uint64' },
+    { id: 6, name: 'f', type: 'fixed32' },
+    { id: 7, name: 'g', type: 'double' },
+    { id: 8, name: 'h', type: 'bytes' },
+    { id: 9, name: 'i', type: 'int64' },
+    { id: 10, name: 'j', type: 'sfixed64' },
+    { id: 11, name: 'k', type: 'sint64' },
+    { id: 12, name: 'l', type: 'fixed64' },
+    { id: 13, name: 'm', type: 'float' },
+    { id: 14, name: 'n', type: 'enum' },
+    { id: 15, name: 'items', type: 'int32', repeated: true },
+    { id: 16, name: 'tags', type: 'string', repeated: true },
+    { id: 17, name: 'child', type: 'message', message: childSchema }
+  ];
+  const value = {
+    a: -5,
+    b: '你好 😀',
+    c: true,
+    d: -123456,
+    e: 9007199254740991,
+    f: 4294967295,
+    g: 3.141592653589793,
+    h: new Uint8Array([1, 2, 3]).buffer,
+    i: -1234567890123,
+    j: -42,
+    k: -9876543210,
+    l: 9007199254740991,
+    m: 1.5,
+    n: 2,
+    items: [-1, 0, 150, 300],
+    tags: ['a', '中文'],
+    child: { x: 7, y: 'ok' }
+  };
+  const decoded = decodeBody(schema, encodeBody(schema, value));
+  assert.equal(decoded.a, -5);
+  assert.equal(decoded.b, '你好 😀');
+  assert.equal(decoded.c, true);
+  assert.equal(decoded.d, -123456);
+  assert.equal(decoded.e, 9007199254740991);
+  assert.equal(decoded.f, 4294967295);
+  assert.equal(decoded.g, 3.141592653589793);
+  assert.deepEqual(new Uint8Array(decoded.h), new Uint8Array([1, 2, 3]));
+  assert.equal(decoded.i, -1234567890123);
+  assert.equal(decoded.j, -42);
+  assert.equal(decoded.k, -9876543210);
+  assert.equal(decoded.l, 9007199254740991);
+  assert.equal(decoded.m, 1.5);
+  assert.equal(decoded.n, 2);
+  assert.deepEqual(decoded.items, [-1, 0, 150, 300]);
+  assert.deepEqual(decoded.tags, ['a', '中文']);
+  assert.deepEqual(decoded.child, { x: 7, y: 'ok' });
+
+  // 未知字段跳过（field 99 varint、field 98 string）后仍能读到已知字段
+  const unknown = new Uint8Array([
+    0x98, 0x06, 0x2a, 0x92, 0x06, 0x02, 0x68, 0x69, 0x08, 0x07
+  ]);
+  assert.deepEqual(decodeBody(simple, unknown.buffer), { a: 7 });
+
+  // 非 packed 的 repeated 也能解码
+  const unpacked = new Uint8Array([0x08, 0x01, 0x08, 0x02]);
+  assert.deepEqual(
+    decodeBody([{ id: 1, name: 'v', type: 'int32', repeated: true }], unpacked.buffer),
+    { v: [1, 2] }
+  );
+
+  // 缺省字段不填充；wire 类型不匹配抛错
+  assert.deepEqual(decodeBody(simple, new ArrayBuffer(0)), {});
+  assert.throws(() => decodeBody(simple, new Uint8Array([0x0d, 1, 2, 3, 4]).buffer));
+
+  // 与 Ws 集成：encoder/decoder 使用 PbCodec（6 字节消息头 + 消息体）
+  const base = MockWebSocket.instances.length;
+  const received = [];
+  const ws = new Ws();
+  const wsCodec = new Pb.PbCodec();
+  wsCodec.register(1, simple);
+  ws.link({
+    server: 'h',
+    port: 1,
+    encoder: wsCodec.encoder,
+    decoder: wsCodec.decoder,
+    onMessage: (data) => received.push(data)
+  });
+  await ws.attach();
+
+  const s = MockWebSocket.instances[base];
+  s.open();
+  assert.equal(ws.send({ msgId: 1, data: { a: 150, b: 'hi' } }), true);
+  assert.ok(s.sent[0] instanceof ArrayBuffer);
+  assert.equal(hex(new Uint8Array(s.sent[0], 6)), '08 96 01 12 02 68 69');
+  s.message(wsCodec.encoder({ msgId: 1, data: { a: 1, b: 'yo' } }));
+  assert.deepEqual(received[0].data, { a: 1, b: 'yo' });
+
+  ws.close();
+  await ws.detach();
+
+  // 统一编解码器：自定义 6 字节消息头（消息号/请求号/消息体长度，大端）
+  const codec = new Pb.PbCodec();
+  codec.register(1, [{ id: 1, name: 'uid', type: 'int64' }]);
+  codec.register(2, simple);
+
+  const pkt1 = codec.encoder({ msgId: 2, data: { a: 150, b: 'hi' } });
+  assert.ok(pkt1 instanceof ArrayBuffer);
+  assert.equal(pkt1.byteLength, 6 + 7);
+  const v1 = new DataView(pkt1);
+  assert.equal(v1.getUint16(0), 2); // 消息号
+  assert.equal(v1.getUint16(2), 1); // 请求号从 1 开始
+  assert.equal(v1.getUint16(4), 7); // 消息体长度
+  assert.deepEqual(codec.decoder(pkt1), { msgId: 2, seq: 1, data: { a: 150, b: 'hi' } });
+
+  const pkt2 = codec.encoder({ msgId: 2, data: { a: 1 }, seq: 100 });
+  assert.equal(new DataView(pkt2).getUint16(2), 100);
+  // 显式请求号不改变自动序列，下一个自动请求号为 2
+  assert.equal(new DataView(codec.encoder({ msgId: 2, data: { a: 1 } })).getUint16(2), 2);
+  // 请求号 65535 后回到 1 循环
+  const seqCodec = new Pb.PbCodec();
+  seqCodec.register(1, []);
+  for (let i = 0; i < 65534; i++) seqCodec.encoder({ msgId: 1, data: {} });
+  assert.equal(new DataView(seqCodec.encoder({ msgId: 1, data: {} })).getUint16(2), 65535);
+  assert.equal(new DataView(seqCodec.encoder({ msgId: 1, data: {} })).getUint16(2), 1);
+
+  // 校验
+  assert.throws(() => codec.encoder({ msgId: 99, data: {} })); // 未注册消息号
+  assert.throws(() => codec.decoder(new ArrayBuffer(5))); // 头不完整
+  const badLen = new Uint8Array(pkt1.slice(0));
+  badLen[5] = 0; // 头部长度字段改为 0，与消息体不匹配
+  assert.throws(() => codec.decoder(badLen.buffer));
+  const badSeq = new Uint8Array(pkt1.slice(0));
+  badSeq[3] = 0; // 请求号改为 0
+  assert.throws(() => codec.decoder(badSeq.buffer));
+  assert.throws(() => codec.encoder({ msgId: 2, data: {}, seq: 0 })); // 请求号越界
+  assert.throws(() => codec.encoder({ msgId: 2, data: {}, seq: 65536 })); // 请求号上界
+  assert.throws(() => codec.encoder({ msgId: 2, data: { b: 'x'.repeat(65540) } })); // 消息体超 65535
+  assert.throws(() => codec.decoder('x')); // 文本数据
+  assert.throws(() => codec.decoder({})); // 非 ArrayBuffer
+  assert.throws(() => codec.register(70000, simple)); // 消息号越界
+  assert.throws(() => codec.unregister(70000)); // 注销消息号越界
+  codec.unregister(2);
+  assert.throws(() => codec.decoder(pkt1)); // 注销后解码
+  codec.register(2, simple);
+
+  // 小端字节序
+  const le = new Pb.PbCodec('little');
+  le.register(2, simple);
+  const lePkt = le.encoder({ msgId: 2, data: { a: 150, b: 'hi' }, seq: 0x0102 });
+  const leView = new DataView(lePkt);
+  assert.equal(leView.getUint16(0, true), 2);
+  assert.equal(leView.getUint16(2, true), 0x0102);
+  assert.equal(leView.getUint16(4, true), 7);
+  assert.deepEqual(le.decoder(lePkt), { msgId: 2, seq: 0x0102, data: { a: 150, b: 'hi' } });
+  assert.throws(() => codec.decoder(lePkt)); // 大端读小端包长度不匹配
+
+  const cbase = MockWebSocket.instances.length;
+  const cws = new Ws();
+  const creceived = [];
+  cws.link({
+    server: 'h',
+    port: 1,
+    encoder: codec.encoder,
+    decoder: codec.decoder,
+    onMessage: (data) => creceived.push(data)
+  });
+  await cws.attach();
+  const cs = MockWebSocket.instances[cbase];
+  cs.open();
+  assert.equal(cws.send({ msgId: 2, data: { a: 150, b: 'hi' } }), true);
+  assert.deepEqual(codec.decoder(cs.sent[0]), { msgId: 2, seq: 3, data: { a: 150, b: 'hi' } });
+  cs.message(codec.encoder({ msgId: 1, data: { uid: 42 } }));
+  assert.deepEqual(creceived[0], { msgId: 1, seq: 4, data: { uid: 42 } });
+  cws.close();
+  await cws.detach();
+
+  // 注销后该消息号不可再用
+  codec.unregister(1);
+  assert.throws(() => codec.encoder({ msgId: 1, data: { uid: 1 } }));
+}
+
 async function main() {
   globalThis.WebSocket = MockWebSocket;
   try {
-    const Ws = loadWs();
+    const { Ws, Pb } = loadWs();
     await checkBasicAndHeartbeat(Ws);
     await checkReconnectInOnClose(Ws);
     await checkConnectAfterClose(Ws);
@@ -434,6 +708,7 @@ async function main() {
     await checkSafeUrl(Ws);
     await checkCloseInOnReconnect(Ws);
     await checkOpenResetsAttempt(Ws);
+    await checkPb(Ws, Pb);
     console.log('ws check OK');
   } finally {
     rmSync(outDir, { recursive: true, force: true });
