@@ -19,7 +19,8 @@
   "author": "archer0423",
   "type": "module",
   "scripts": {
-    "grapheme": "node scripts/gen-break-data.mjs"
+    "grapheme": "node scripts/gen-break-data.mjs",
+    "check:ws": "node scripts/check-ws.mjs"
   },
   "devDependencies": {
     "@cocos/creator-types": "^3.8.8"

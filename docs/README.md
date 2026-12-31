@@ -24,6 +24,7 @@
 | `kernel/knot/spider/` | [Spider — 数据监视器结点](spider.md) |
 | `kernel/knot/tabular/` | [Tabular — 配置表结点](tabular.md) |
 | `kernel/knot/timer/` | [Timer — 定时器结点](timer.md) |
+| `kernel/knot/ws/` | [Ws — WebSocket 连接结点](ws.md) |
 
 ## kernel/cord
 
