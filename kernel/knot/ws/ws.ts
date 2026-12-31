@@ -126,7 +126,7 @@ export class Ws extends Knot<WsOptions> implements WsApi {
   // protected
 
   protected async _attach(): Promise<boolean> {
-    this.connect();
+    // 建连时机交给业务（如先完成 http 鉴权再调用 connect）
     return Promise.resolve(true);
   }
 

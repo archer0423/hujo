@@ -116,7 +116,7 @@ export interface WsApi extends KnotApi<WsOptions> {
   readonly connected: boolean;
   /** 完整连接地址 */
   readonly url: string;
-  /** 主动连接（已连接或连接中时忽略） */
+  /** 主动连接（已连接或连接中时忽略；attach 不自动建连，由业务在鉴权等准备完成后调用） */
   connect(): void;
   /** 主动关闭（不触发自动重连） */
   close(): void;

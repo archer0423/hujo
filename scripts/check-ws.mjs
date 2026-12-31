@@ -125,10 +125,13 @@ async function checkBasicAndHeartbeat(Ws) {
   });
   await ws.attach();
   assert.equal(ws.url, 'ws://1.2.3.4:9000/chat');
+  // attach 不自动建连，连接时机交给业务
+  assert.equal(MockWebSocket.instances.length, 0);
+  assert.equal(ws.send('early'), false);
+  ws.connect();
   assert.equal(MockWebSocket.instances.length, 1);
 
   const s1 = MockWebSocket.instances[0];
-  assert.equal(ws.send('early'), false);
   s1.open();
   assert.equal(ws.connected, true);
   assert.equal(ws.send({ a: 1 }), true);
@@ -162,6 +165,7 @@ async function checkReconnectInOnClose(Ws) {
     onReconnect: () => reconnectCalls++
   });
   await ws.attach();
+  ws.connect();
 
   const a = MockWebSocket.instances[base];
   a.open();
@@ -181,6 +185,7 @@ async function checkConnectAfterClose(Ws) {
   const ws = new Ws();
   ws.link({ server: 'h', port: 1 });
   await ws.attach();
+  ws.connect();
 
   const c = MockWebSocket.instances[base];
   c.open();
@@ -214,6 +219,7 @@ async function checkConnectCancelsReconnectTimer(Ws) {
   const ws = new Ws();
   ws.link({ server: 'h', port: 1, reconnect: true, reconnectInterval: 400 });
   await ws.attach();
+  ws.connect();
 
   const e = MockWebSocket.instances[base];
   e.open();
@@ -244,6 +250,7 @@ async function checkReconnectMax(Ws) {
   const ws = new Ws();
   ws.link({ server: 'h', port: 1, reconnect: true, reconnectInterval: 10, reconnectMax: 1 });
   await ws.attach();
+  ws.connect();
 
   const a = MockWebSocket.instances[base];
   a.open();
@@ -275,6 +282,7 @@ async function checkHeartbeatAlive(Ws) {
     heartbeatTimeout: 80
   });
   await ws.attach();
+  ws.connect();
 
   const s = MockWebSocket.instances[base];
   s.open();
@@ -303,6 +311,7 @@ async function checkErrorFallback(Ws) {
     onError: () => errorCount++
   });
   await ws.attach();
+  ws.connect();
 
   const x = MockWebSocket.instances[base];
   x.open();
@@ -328,6 +337,7 @@ async function checkConnectClearsHeartbeatTimeout(Ws) {
     heartbeatTimeout: 200
   });
   await ws.attach();
+  ws.connect();
 
   const a = MockWebSocket.instances[base];
   a.open();
@@ -360,6 +370,7 @@ async function checkSafeUrl(Ws) {
     }
   });
   await ws.attach();
+  ws.connect();
 
   const s = MockWebSocket.instances[MockWebSocket.instances.length - 1];
   s.open();
@@ -384,6 +395,7 @@ async function checkCloseInOnReconnect(Ws) {
     onReconnect: () => ws.close()
   });
   await ws.attach();
+  ws.connect();
 
   const a = MockWebSocket.instances[base];
   a.open();
@@ -400,6 +412,7 @@ async function checkOpenResetsAttempt(Ws) {
   const ws = new Ws();
   ws.link({ server: 'h', port: 1, reconnect: true, reconnectInterval: 10, reconnectMax: 1 });
   await ws.attach();
+  ws.connect();
 
   const a = MockWebSocket.instances[base];
   a.open();
@@ -600,6 +613,7 @@ async function checkPb(Ws, Pb) {
     onMessage: (data) => received.push(data)
   });
   await ws.attach();
+  ws.connect();
 
   const s = MockWebSocket.instances[base];
   s.open();
@@ -679,6 +693,7 @@ async function checkPb(Ws, Pb) {
     onMessage: (data) => creceived.push(data)
   });
   await cws.attach();
+  cws.connect();
   const cs = MockWebSocket.instances[cbase];
   cs.open();
   assert.equal(cws.send({ msgId: 2, data: { a: 150, b: 'hi' } }), true);
