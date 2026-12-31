@@ -149,6 +149,11 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
   }
 
   public abort(method: HttpMethod, url: string, body?: string): boolean {
+    // 与 request 的键规则一致：GET 无请求体
+    if (method === 'GET') {
+      body = undefined;
+    }
+
     const key = `${method} ${this.__resolve(url)} ${body ?? ''}`;
     const item = this.__inflight.get(key);
     if (item === undefined) {
@@ -195,13 +200,16 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
     options: HttpRequestOptions | undefined,
     ctl: { aborted: boolean; xhr: XMLHttpRequest | undefined }
   ) {
-    const timeout = options?.timeout ?? this.options.timeout ?? DEFAULT_TIMEOUT;
+    const rawTimeout = options?.timeout ?? this.options.timeout ?? DEFAULT_TIMEOUT;
+    // 边界收口：非法值（<=0/NaN）回退缺省，避免立即超时空转
+    const timeout = rawTimeout > 0 && Number.isFinite(rawTimeout) ? rawTimeout : DEFAULT_TIMEOUT;
     const retry = options?.retry ?? this.options.retry ?? 0;
     const parser = options?.parser ?? this.options.parser;
     const onTimeout = options?.onTimeout ?? this.options.onTimeout;
     const onAbort = options?.onAbort ?? this.options.onAbort;
     const headers: Record<string, string> = { ...this.options.headers, ...options?.headers };
-    const attempts = retry + 1;
+    // 边界收口：非法 retry（负数/NaN）回退单次尝试，避免循环不执行而抛出 undefined
+    const attempts = retry > 0 ? Math.floor(retry) + 1 : 1;
 
     let lastError: unknown;
     for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -414,7 +422,9 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
     }
 
     this.__cache.set(key, res);
-    if (this.__cache.size > (this.options.cacheLimit ?? CACHE_LIMIT)) {
+    const limit = this.options.cacheLimit;
+    const max = typeof limit === 'number' && Number.isFinite(limit) ? limit : CACHE_LIMIT;
+    if (this.__cache.size > max) {
       // Map 迭代序即插入序，首个键即最旧条目；cacheLimit <= 0 会使缓存立即失效，等效关闭
       const oldest = this.__cache.keys().next().value;
       this.__cache.delete(oldest!);
