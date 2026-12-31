@@ -35,6 +35,11 @@ export class PFMap {
     return this.agent.find(start, end);
   }
 
+  /** 合并路径中的共线中间点 */
+  public mergeCollinear(path: readonly PFGrid[] | null): PFGrid[] | null {
+    return this.agent.mergeCollinear(path);
+  }
+
   /** 能否到达 */
   public canArrive(start: PFGrid, end: PFGrid): boolean {
     return this.agent.canArrive(start, end);

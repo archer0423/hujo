@@ -174,6 +174,16 @@ const reachable = map.canArrive(start, end);
 
 返回值从起点到终点按顺序排列，包含起点与终点；`start` 与 `end` 为同一格且可通行时直接返回 `[start]`。
 
+### 合并共线点
+
+```ts
+const path = map.find(start, end);
+const simplified = map.mergeCollinear(path);
+// simplified 为 null（原路径为 null）或只保留起点、终点与转向点的 PFGrid[]
+```
+
+`mergeCollinear(path)` 只删除连续同向共线路径中的中间点，不修改入参、不改变起终点和转向点；反向折返的中间点会保留。它不会跨越障碍做视线拉直，也不会跳过格子，因此不改变实际经过的格子。
+
 ### 切换与指定算法
 
 ```ts
@@ -216,6 +226,7 @@ const next = map.find(map.gridAt(0, 0), map.gridAt(7, 9));
 | `cfg: PFMapConfig` | 只读地图配置 |
 | `agent: PFAgent` | 只读寻路代理 |
 | `find(start, end)` | 寻路，返回包含起终点的 `PFGrid[]` 或 `null` |
+| `mergeCollinear(path)` | 合并路径中的共线中间点，返回新数组或 `null` |
 | `canArrive(start, end)` | 是否可到达 |
 | `gridAt(row, col)` | 获取指定格子；越界抛出异常 |
 | `passable(row, col)` | 是否可通行（`pass === 1`） |
@@ -237,6 +248,7 @@ const next = map.find(map.gridAt(0, 0), map.gridAt(7, 9));
 | `weight(row, col)` | 原始权重值（未做归一化） |
 | `neighbours(row, col)` | 边界内的相邻格子 |
 | `find(start, end)` | 寻路入口，统一做可通行与同格检查 |
+| `mergeCollinear(path)` | 合并路径中的共线中间点，返回新数组或 `null` |
 | `canArrive(start, end)` | 是否可到达 |
 | `protected _heuristic(row, col, end, minWeight?)` | 启发函数（4 方向曼哈顿 / 8 方向八度距离） |
 | `protected _search(start, end, startKey, endKey)` | 抽象搜索实现，子类必须实现 |
@@ -299,6 +311,7 @@ const map = new PFMap(cfg, MyAgent);
 - **网格布局**：`grids` 必须按行优先顺序排列，`gridAt(row, col)` 使用 `row * cols + col` 定位。长度不足或顺序错误会导致取到错误格子甚至 `undefined`。
 - **越界与非法输入**：`gridAt`、`passable`、`weight` 等方法在越界时会抛出 `'超出边界啦~'`；`find` 会先检查起点和终点是否可通行，因此传入越界 `PFGrid` 同样会抛错。
 - **起终点规则**：起点或终点不可通行时 `find` 返回 `null`；起点与终点为同一格且可通行时返回 `[start]`；不可达返回 `null`。
+- **共线合并的边界**：`mergeCollinear` 仅做几何简化，要求输入是连续网格路径；它不检查路径是否合法，也不做跨障碍的视线拉直。若路径经过不同权重的格子，合并后仍沿原直线经过相同格子，但调用方若自行按端点跳跃移动，需要重新评估代价。
 - **八方向禁止切角**：斜向移动要求两个正交邻格都可通行，即使斜向目标格本身可通行，也不会从两个阻挡格之间穿过。这会让某些地图的路径比允许切角的算法更长，属于预期行为。
 - **权重语义与缓存**：权重是进入该格子的代价乘数；非法或非正权重按 `1` 处理。代理在构造时缓存全图最小权重 `_minWeight` 并用于缩放启发值，因此：
   - 只修改阻挡状态、或把权重提高到不低于原最小权重时，可直接复用原代理；

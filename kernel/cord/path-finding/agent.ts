@@ -129,6 +129,27 @@ export abstract class PFAgent {
     return this._search(start, end, startKey, endKey);
   }
 
+  /** 合并路径中的共线中间点 (返回新数组, 不修改入参) */
+  public mergeCollinear(path: readonly PFGrid[] | null): PFGrid[] | null {
+    if (!path) return null;
+    if (path.length < 3) return path.slice();
+    const result: PFGrid[] = [path[0]];
+    for (let i = 1; i < path.length - 1; i++) {
+      const prev = result[result.length - 1];
+      const cur = path[i];
+      const next = path[i + 1];
+      const dr1 = cur[0] - prev[0];
+      const dc1 = cur[1] - prev[1];
+      const dr2 = next[0] - cur[0];
+      const dc2 = next[1] - cur[1];
+      // 叉积为 0 且点积为正表示同向共线; 反向折返保留中间点
+      if (dr1 * dc2 - dc1 * dr2 === 0 && dr1 * dr2 + dc1 * dc2 > 0) continue;
+      result.push(cur);
+    }
+    result.push(path[path.length - 1]);
+    return result;
+  }
+
   /** 能否到达 */
   public canArrive(start: PFGrid, end: PFGrid): boolean {
     return this.find(start, end) !== null;
