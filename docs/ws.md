@@ -195,6 +195,31 @@ codec.unregister(1001);
 - 未注册消息号、头部长度不足 6 字节、头部长度字段与实际消息体不符、消息体超过 65535 字节、请求号不在 1..65535 时都会抛错；由 Ws 解码异常路径记录日志并丢弃该消息。
 - 编码失败（未注册、参数非法、编码出错）不会消耗请求号。
 
+**从 .proto 生成 PbSchema**
+
+`scripts/proto-to-schema.mjs` 可离线把 `.proto` 解析为 `PbSchema` 映射并生成 TS 模块，供 `PbCodec` 注册：
+
+```bash
+# 单个文件 → 指定输出文件（不传 -o 输出到标准输出）
+node scripts/proto-to-schema.mjs proto/chat.proto -o src/chat.schemas.ts
+# 目录递归扫描 → 每个 .proto 生成同名 .schemas.ts（-o 缺省为输入目录）
+node scripts/proto-to-schema.mjs proto/ -o src/schemas/
+# 查看完整参数与示例
+node scripts/proto-to-schema.mjs --help
+```
+
+生成的模块导出 `Schemas: Record<string, PbSchema>`（键为顶层 message 名）：
+
+```ts
+import { PbCodec } from '@hujo/index';
+import { Schemas } from './chat.schemas';
+
+const codec = new PbCodec();
+codec.register(1001, Schemas.Chat);
+```
+
+支持 proto3 常用语法子集：`message`（含嵌套，内联到引用处）、`enum`（字段映射为 `enum` 整数）、`oneof`（展开为普通字段）、`repeated/optional/required`、`map`（转为 repeated 的 `{ key, value }` 消息，字段值为 `[{ key, value }]` 数组）、字段选项、跨文件 `import`（相对当前文件解析，只输出入口文件定义的顶层 message，被 import 的类型内联展开）；忽略 `syntax/package/import` 声明/`option`（支持嵌套花括号的值）/`reserved/service/rpc/extend`。不支持循环引用 message（解析时报错）。
+
 ### 回调参数
 
 | 回调 | 参数 |
@@ -211,7 +236,7 @@ codec.unregister(1001);
 - **心跳内容不经 encoder** — `heartbeatPayload` 为原始文本或二进制（`ArrayBuffer`），直接写入 socket，业务无需关心其封包格式。
 - **心跳内容由业务定义** — 结点只负责定时发送 `heartbeatPayload` 与超时检测；服务端需对该内容返回任意消息（如 `pong`）才能维持连接存活判定。
 - **Protobuf 64 位字段用 number 表示** — 编解码内部使用 `BigInt` 处理 64 位整数，返回值统一为 `number`（超过 2^53 会丢精度）；需要精确大整数时不要用 64 位字段。
-- **schema 需手写** — 编解码器不解析 `.proto` 文件，字段号/类型需与对端保持一致；同一非 repeated 字段重复出现时后者覆盖（不合并嵌套消息）。
+- **schema 来源** — 运行时编解码器不解析 `.proto` 文件，字段号/类型需与对端保持一致；可用 `scripts/proto-to-schema.mjs` 离线把 `.proto`（单文件或目录）转成 `PbSchema`（见上文）；同一非 repeated 字段重复出现时后者覆盖（不合并嵌套消息）。
 - **小游戏事件字段差异** — `onclose` 事件的 `code/reason` 在个别运行时可能缺失，缺省回退为 `0 / ''`。
 - **主动关闭后立即重连** — `close()` 后立刻 `connect()` 会丢弃 CLOSING 的旧连接并新建，旧连接迟到的 `onclose` 被守卫忽略，不会再触发 `onClose`。
 - **自检脚本** — `node scripts/check-ws.mjs`（或 `npm run check:ws`）用 mock `WebSocket` 覆盖重连、心跳、重入场景。

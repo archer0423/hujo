@@ -20,6 +20,7 @@
   "type": "module",
   "scripts": {
     "grapheme": "node scripts/gen-break-data.mjs",
+    "proto": "node scripts/proto-to-schema.mjs",
     "check:ws": "node scripts/check-ws.mjs"
   },
   "devDependencies": {

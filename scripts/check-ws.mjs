@@ -4,17 +4,19 @@
  * 编译 ws 结点到临时目录后运行断言，覆盖：地址拼接、编解码、心跳超时重连、
  * onClose 内重连、close 后立即 connect、重连等待中手动 connect、onerror 兜底、
  * 重连上限、心跳保活、connect 清理心跳超时、日志脱敏、onReconnect 内 close、onopen 重置重连计数；
- * 以及 Protobuf 编解码（golden 字节、各标量类型、repeated、嵌套消息、未知字段跳过、与 Ws 集成）。
+ * 以及 Protobuf 编解码（golden 字节、各标量类型、repeated、嵌套消息、未知字段跳过、与 Ws 集成）、
+ * proto 文件转 PbSchema。
  *
  * 用法：node scripts/check-ws.mjs
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { convertDirectory, parseProto, renderSchemaModule } from './proto-to-schema.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const hujoDir = resolve(scriptDir, '..');
@@ -708,6 +710,233 @@ async function checkPb(Ws, Pb) {
   assert.throws(() => codec.encoder({ msgId: 1, data: { uid: 1 } }));
 }
 
+function checkProto(Pb) {
+  const proto = `
+syntax = "proto3";
+package demo;
+
+// 坐标
+message Pos {
+  float x = 1;
+  float y = 2;
+}
+
+enum Color {
+  RED = 0;
+  BLUE = 1;
+}
+
+message Chat {
+  int64 uid = 1;
+  string text = 2 [deprecated = true];
+  repeated string tags = 3;
+  Pos pos = 4;
+  Color color = 5;
+  repeated int32 nums = 6;
+  oneof extra {
+    string a = 7;
+    bool b = 8;
+  }
+  message Inner {
+    uint32 n = 1;
+  }
+  Inner inner = 9;
+}
+
+service Svc {
+  rpc Send (Chat) returns (Chat);
+}
+`;
+  const schemas = parseProto(proto);
+  assert.deepEqual(Object.keys(schemas), ['Pos', 'Chat']);
+  assert.deepEqual(schemas.Pos, [
+    { id: 1, name: 'x', type: 'float' },
+    { id: 2, name: 'y', type: 'float' }
+  ]);
+  assert.deepEqual(schemas.Chat, [
+    { id: 1, name: 'uid', type: 'int64' },
+    { id: 2, name: 'text', type: 'string' },
+    { id: 3, name: 'tags', type: 'string', repeated: true },
+    {
+      id: 4,
+      name: 'pos',
+      type: 'message',
+      message: [
+        { id: 1, name: 'x', type: 'float' },
+        { id: 2, name: 'y', type: 'float' }
+      ]
+    },
+    { id: 5, name: 'color', type: 'enum' },
+    { id: 6, name: 'nums', type: 'int32', repeated: true },
+    { id: 7, name: 'a', type: 'string' },
+    { id: 8, name: 'b', type: 'bool' },
+    {
+      id: 9,
+      name: 'inner',
+      type: 'message',
+      message: [{ id: 1, name: 'n', type: 'uint32' }]
+    }
+  ]);
+
+  // 生成的 schema 可直接注册到 PbCodec 并 round-trip
+  const codec = new Pb.PbCodec();
+  codec.register(7, schemas.Chat);
+  const bytes = codec.encoder({
+    msgId: 7,
+    data: {
+      uid: 42,
+      text: 'hi',
+      tags: ['a', 'b'],
+      pos: { x: 1.5, y: 2.5 },
+      color: 1,
+      nums: [1, 2],
+      a: 'z',
+      b: true,
+      inner: { n: 9 }
+    },
+    seq: 5
+  });
+  const packet = codec.decoder(bytes);
+  assert.equal(packet.msgId, 7);
+  assert.equal(packet.seq, 5);
+  assert.equal(packet.data.uid, 42);
+  assert.equal(packet.data.text, 'hi');
+  assert.deepEqual(packet.data.tags, ['a', 'b']);
+  assert.deepEqual(packet.data.pos, { x: 1.5, y: 2.5 });
+  assert.equal(packet.data.color, 1);
+  assert.deepEqual(packet.data.nums, [1, 2]);
+  assert.equal(packet.data.a, 'z');
+  assert.equal(packet.data.b, true);
+  assert.deepEqual(packet.data.inner, { n: 9 });
+
+  // 生成的 TS 模块包含导出与字段
+  const code = renderSchemaModule(schemas);
+  assert.ok(code.includes('export const Schemas: Record<string, PbSchema>'));
+  assert.ok(code.includes("name: 'uid', type: 'int64'"));
+
+  // map 字段转 repeated 的 { key, value } 消息
+  const mapSchemas = parseProto('message M { map<string, int32> m = 1; }');
+  assert.deepEqual(mapSchemas.M, [
+    {
+      id: 1,
+      name: 'm',
+      type: 'message',
+      repeated: true,
+      message: [
+        { id: 1, name: 'key', type: 'string' },
+        { id: 2, name: 'value', type: 'int32' }
+      ]
+    }
+  ]);
+  const mapCodec = new Pb.PbCodec();
+  mapCodec.register(8, mapSchemas.M);
+  const mapPacket = mapCodec.decoder(
+    mapCodec.encoder({
+      msgId: 8,
+      data: {
+        m: [
+          { key: 'a', value: 1 },
+          { key: 'b', value: 2 }
+        ]
+      },
+      seq: 1
+    })
+  );
+  assert.deepEqual(mapPacket.data.m, [
+    { key: 'a', value: 1 },
+    { key: 'b', value: 2 }
+  ]);
+
+  // 带嵌套花括号的复杂 option 值（含括号内分号、嵌套数组与字符串）
+  const optSchemas = parseProto(`
+option (top.opt) = { a: 1; nested { b: [1, 2] } };
+message Opt {
+  option (msg.opt) = { x { y: "a;b" }; z: 2 };
+  int32 v = 1 [(field.opt) = { k { m: 1 }, arr: [1, 2] }, deprecated = true];
+  string s = 2;
+}
+`);
+  assert.deepEqual(optSchemas.Opt, [
+    { id: 1, name: 'v', type: 'int32' },
+    { id: 2, name: 's', type: 'string' }
+  ]);
+
+  // 前导点限定类型名
+  const dotSchemas = parseProto(
+    'message Inner { int32 n = 1; } message Outer { .Inner inner = 1; }'
+  );
+  assert.deepEqual(dotSchemas.Outer, [
+    {
+      id: 1,
+      name: 'inner',
+      type: 'message',
+      message: [{ id: 1, name: 'n', type: 'int32' }]
+    }
+  ]);
+
+  // 顶层孤立 } 不会挂死
+  assert.deepEqual(parseProto('}'), {});
+
+  // 跨文件 import 与目录扫描
+  const tmp = mkdtempSync(join(tmpdir(), 'hujo-proto-'));
+  try {
+    const srcDir = join(tmp, 'src');
+    const outDir = join(tmp, 'out');
+    mkdirSync(srcDir, { recursive: true });
+    mkdirSync(join(srcDir, 'sub'), { recursive: true });
+    writeFileSync(join(srcDir, 'pos.proto'), 'message Pos { float x = 1; float y = 2; }');
+    writeFileSync(
+      join(srcDir, 'chat.proto'),
+      'import "pos.proto";\nmessage Chat { Pos pos = 1; string text = 2; }'
+    );
+    writeFileSync(join(srcDir, 'sub', 'nested.proto'), 'message Nested { bool ok = 1; }');
+    writeFileSync(join(srcDir, 'a.proto'), 'import public "b.proto";\nmessage A { B b = 1; }');
+    writeFileSync(join(srcDir, 'b.proto'), 'import "a.proto";\nmessage B { int32 n = 1; }');
+    const chatPath = join(srcDir, 'chat.proto');
+    const chatSchemas = parseProto(readFileSync(chatPath, 'utf8'), { file: chatPath });
+    assert.deepEqual(Object.keys(chatSchemas), ['Chat']);
+    assert.deepEqual(chatSchemas.Chat, [
+      {
+        id: 1,
+        name: 'pos',
+        type: 'message',
+        message: [
+          { id: 1, name: 'x', type: 'float' },
+          { id: 2, name: 'y', type: 'float' }
+        ]
+      },
+      { id: 2, name: 'text', type: 'string' }
+    ]);
+
+    // import public 与循环 import
+    const aPath = join(srcDir, 'a.proto');
+    const aSchemas = parseProto(readFileSync(aPath, 'utf8'), { file: aPath });
+    assert.deepEqual(aSchemas.A, [
+      {
+        id: 1,
+        name: 'b',
+        type: 'message',
+        message: [{ id: 1, name: 'n', type: 'int32' }]
+      }
+    ]);
+
+    const results = convertDirectory(srcDir, outDir);
+    assert.equal(results.length, 5);
+    const outChat = readFileSync(join(outDir, 'chat.schemas.ts'), 'utf8');
+    assert.ok(outChat.includes('export const Schemas'));
+    assert.ok(outChat.includes("name: 'text', type: 'string'"));
+    const outPos = readFileSync(join(outDir, 'pos.schemas.ts'), 'utf8');
+    assert.ok(outPos.includes("name: 'x', type: 'float'"));
+    const outNested = readFileSync(join(outDir, 'sub', 'nested.schemas.ts'), 'utf8');
+    assert.ok(outNested.includes("name: 'ok', type: 'bool'"));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
+  // 循环引用仍报错
+  assert.throws(() => parseProto('message A { B b = 1; } message B { A a = 1; }'));
+}
+
 async function main() {
   globalThis.WebSocket = MockWebSocket;
   try {
@@ -724,6 +953,7 @@ async function main() {
     await checkCloseInOnReconnect(Ws);
     await checkOpenResetsAttempt(Ws);
     await checkPb(Ws, Pb);
+    checkProto(Pb);
     console.log('ws check OK');
   } finally {
     rmSync(outDir, { recursive: true, force: true });
