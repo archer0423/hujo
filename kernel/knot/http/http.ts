@@ -10,7 +10,18 @@
 
 import { Knot } from '../../core/knot';
 import { RunSync } from '../../skill/might';
-import type { HttpApi, HttpAbortCallback, HttpMethod, HttpOptions, HttpParser, HttpRequestOptions, HttpResponse, HttpStartCallback, HttpStartInfo, HttpTimeoutInfo } from './http.typings';
+import type {
+  HttpApi,
+  HttpAbortCallback,
+  HttpMethod,
+  HttpOptions,
+  HttpParser,
+  HttpRequestOptions,
+  HttpResponse,
+  HttpStartCallback,
+  HttpStartInfo,
+  HttpTimeoutInfo
+} from './http.typings';
 
 /** 默认超时时间（毫秒） */
 const DEFAULT_TIMEOUT = 8000;
@@ -37,7 +48,10 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
   // private
 
   /** 进行中的请求（请求复用与中断） */
-  private __inflight: Map<string, { promise: Promise<HttpResponse<unknown>> | undefined; cacheWanted: boolean; cancel(): void }>;
+  private __inflight: Map<
+    string,
+    { promise: Promise<HttpResponse<unknown>> | undefined; cacheWanted: boolean; cancel(): void }
+  >;
 
   /** 已完成的响应缓存（请求缓存） */
   private __cache: Map<string, HttpResponse>;
@@ -56,15 +70,27 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
     return this.options.port ?? 80;
   }
 
-  public async get<T = unknown>(url: string, options?: HttpRequestOptions): Promise<HttpResponse<T>> {
+  public async get<T = unknown>(
+    url: string,
+    options?: HttpRequestOptions
+  ): Promise<HttpResponse<T>> {
     return this.request<T>('GET', url, undefined, options);
   }
 
-  public async post<T = unknown>(url: string, body?: string, options?: HttpRequestOptions): Promise<HttpResponse<T>> {
+  public async post<T = unknown>(
+    url: string,
+    body?: string,
+    options?: HttpRequestOptions
+  ): Promise<HttpResponse<T>> {
     return this.request<T>('POST', url, body, options);
   }
 
-  public async request<T = unknown>(method: HttpMethod, url: string, body?: string, options?: HttpRequestOptions): Promise<HttpResponse<T>> {
+  public async request<T = unknown>(
+    method: HttpMethod,
+    url: string,
+    body?: string,
+    options?: HttpRequestOptions
+  ): Promise<HttpResponse<T>> {
     // GET 无请求体：XHR 规范虽忽略，但小游戏适配层行为不一，统一丢弃
     if (method === 'GET') {
       body = undefined;
@@ -105,13 +131,19 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
       this.__inflight.delete(key);
     });
     item.promise.then(
-      (res) => { this.__store(key, res, item.cacheWanted); },
+      (res) => {
+        this.__store(key, res, item.cacheWanted);
+      },
       () => undefined
     );
     // onStart：仅发起方触发（请求真正发起时，重试不再触发）；置于 promise 注册后，避免回调内同步重入同 key 导致去重失效
     const onStart = options?.onStart ?? this.options.onStart;
     if (onStart !== undefined) {
-      this.__invoke(onStart, { method, url: full, body: body ?? '' } satisfies HttpStartInfo, 'onStart');
+      this.__invoke(
+        onStart,
+        { method, url: full, body: body ?? '' } satisfies HttpStartInfo,
+        'onStart'
+      );
     }
     this.__notify(item.promise as Promise<HttpResponse<T>>, options);
     return item.promise as Promise<HttpResponse<T>>;
@@ -157,7 +189,13 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
    * @param ctl 中断控制器（abort/abortAll 写入，重试间隙亦检查）
    * @returns 响应结果
    */
-  private async __send<T>(method: HttpMethod, full: string, body: string | undefined, options: HttpRequestOptions | undefined, ctl: { aborted: boolean; xhr: XMLHttpRequest | undefined }) {
+  private async __send<T>(
+    method: HttpMethod,
+    full: string,
+    body: string | undefined,
+    options: HttpRequestOptions | undefined,
+    ctl: { aborted: boolean; xhr: XMLHttpRequest | undefined }
+  ) {
     const timeout = options?.timeout ?? this.options.timeout ?? DEFAULT_TIMEOUT;
     const retry = options?.retry ?? this.options.retry ?? 0;
     const parser = options?.parser ?? this.options.parser;
@@ -174,7 +212,18 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
         throw this.__err('AbortError', `请求已中断 >>> ${full}`);
       }
       try {
-        return await this.__once<T>(method, full, body, headers, timeout, parser, ctl, onAbort, attempt, attempts);
+        return await this.__once<T>(
+          method,
+          full,
+          body,
+          headers,
+          timeout,
+          parser,
+          ctl,
+          onAbort,
+          attempt,
+          attempts
+        );
       } catch (err) {
         // 仅超时触发重试，其余错误（含主动中断）按原样上抛
         if (!(err instanceof Error && err.name === 'TimeoutError')) {
@@ -183,7 +232,11 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
         lastError = err;
         this.logger.warn(`请求超时 >>> ${full}（第 ${attempt}/${attempts} 次）`);
         if (onTimeout !== undefined) {
-          this.__invoke(onTimeout, { url: full, attempt, attempts } satisfies HttpTimeoutInfo, 'onTimeout');
+          this.__invoke(
+            onTimeout,
+            { url: full, attempt, attempts } satisfies HttpTimeoutInfo,
+            'onTimeout'
+          );
         }
       }
     }
@@ -205,7 +258,18 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
    * @param attempts 总尝试次数
    * @returns 响应结果
    */
-  private __once<T>(method: HttpMethod, full: string, body: string | undefined, headers: Record<string, string>, timeout: number, parser: HttpParser<unknown> | undefined, ctl: { aborted: boolean; xhr: XMLHttpRequest | undefined }, onAbort: HttpAbortCallback | undefined, attempt: number, attempts: number): Promise<HttpResponse<T>> {
+  private __once<T>(
+    method: HttpMethod,
+    full: string,
+    body: string | undefined,
+    headers: Record<string, string>,
+    timeout: number,
+    parser: HttpParser<unknown> | undefined,
+    ctl: { aborted: boolean; xhr: XMLHttpRequest | undefined },
+    onAbort: HttpAbortCallback | undefined,
+    attempt: number,
+    attempts: number
+  ): Promise<HttpResponse<T>> {
     return new Promise<HttpResponse<T>>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       ctl.xhr = xhr;
@@ -312,7 +376,12 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
    * @param attempt 当前尝试序号
    * @param attempts 总尝试次数
    */
-  private __invokeAbort(onAbort: HttpAbortCallback | undefined, full: string, attempt: number, attempts: number) {
+  private __invokeAbort(
+    onAbort: HttpAbortCallback | undefined,
+    full: string,
+    attempt: number,
+    attempts: number
+  ) {
     if (onAbort === undefined) {
       return;
     }
