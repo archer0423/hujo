@@ -18,7 +18,6 @@ import type {
   HttpParser,
   HttpRequestOptions,
   HttpResponse,
-  HttpStartCallback,
   HttpStartInfo,
   HttpTimeoutInfo
 } from './http.typings';
