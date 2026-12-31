@@ -2,7 +2,8 @@
  * Ws 结点自检（mock 全局 WebSocket）
  *
  * 编译 ws 结点到临时目录后运行断言，覆盖：地址拼接、编解码、心跳超时重连、
- * onClose 内重连、close 后立即 connect、重连等待中手动 connect、onerror 兜底。
+ * onClose 内重连、close 后立即 connect、重连等待中手动 connect、onerror 兜底、
+ * 重连上限、心跳保活、connect 清理心跳超时、日志脱敏、onReconnect 内 close、onopen 重置重连计数。
  *
  * 用法：node scripts/check-ws.mjs
  */
@@ -309,6 +310,115 @@ async function checkErrorFallback(Ws) {
   await ws.detach();
 }
 
+async function checkConnectClearsHeartbeatTimeout(Ws) {
+  const base = MockWebSocket.instances.length;
+  const ws = new Ws();
+  ws.link({
+    server: 'h',
+    port: 1,
+    heartbeatInterval: 20,
+    heartbeatPayload: 'hb',
+    heartbeatTimeout: 200
+  });
+  await ws.attach();
+
+  const a = MockWebSocket.instances[base];
+  a.open();
+  // 等心跳发出，超时检测挂起
+  await sleep(40);
+  // 服务端刚关闭（CLOSING）时手动 connect
+  a.readyState = 2;
+  ws.connect();
+  const b = MockWebSocket.instances[base + 1];
+  assert.equal(MockWebSocket.instances.length, base + 2);
+  // 超过旧超时窗口，旧定时器不应关闭新连接
+  await sleep(250);
+  assert.equal(b.closeCalls, 0);
+  b.open();
+  assert.equal(ws.connected, true);
+
+  ws.close();
+  await ws.detach();
+}
+
+async function checkSafeUrl(Ws) {
+  let message = '';
+  const ws = new Ws();
+  ws.link({
+    server: 'h',
+    port: 1,
+    path: '/chat?token=secret',
+    onError: (err) => {
+      message = err.message;
+    }
+  });
+  await ws.attach();
+
+  const s = MockWebSocket.instances[MockWebSocket.instances.length - 1];
+  s.open();
+  assert.equal(ws.url, 'ws://h:1/chat?token=secret');
+  s.onerror?.({});
+  assert.ok(message.startsWith('WebSocket 连接错误：ws://h:1/chat'));
+  assert.ok(!message.includes('token'));
+  assert.ok(!message.includes('secret'));
+
+  ws.close();
+  await ws.detach();
+}
+
+async function checkCloseInOnReconnect(Ws) {
+  const base = MockWebSocket.instances.length;
+  const ws = new Ws();
+  ws.link({
+    server: 'h',
+    port: 1,
+    reconnect: true,
+    reconnectInterval: 30,
+    onReconnect: () => ws.close()
+  });
+  await ws.attach();
+
+  const a = MockWebSocket.instances[base];
+  a.open();
+  a.readyState = 3;
+  a.onclose?.({ code: 1006, reason: '' });
+  await sleep(80);
+  assert.equal(MockWebSocket.instances.length, base + 1);
+
+  await ws.detach();
+}
+
+async function checkOpenResetsAttempt(Ws) {
+  const base = MockWebSocket.instances.length;
+  const ws = new Ws();
+  ws.link({ server: 'h', port: 1, reconnect: true, reconnectInterval: 10, reconnectMax: 1 });
+  await ws.attach();
+
+  const a = MockWebSocket.instances[base];
+  a.open();
+  a.readyState = 3;
+  a.onclose?.({ code: 1006, reason: '' });
+  await sleep(40);
+  assert.equal(MockWebSocket.instances.length, base + 2);
+
+  // 重连成功 → 计数清零，再断仍可重连
+  const b = MockWebSocket.instances[base + 1];
+  b.open();
+  b.readyState = 3;
+  b.onclose?.({ code: 1006, reason: '' });
+  await sleep(40);
+  assert.equal(MockWebSocket.instances.length, base + 3);
+
+  // 新连接未成功又断 → 达到上限不再重连
+  const c = MockWebSocket.instances[base + 2];
+  c.readyState = 3;
+  c.onclose?.({ code: 1006, reason: '' });
+  await sleep(40);
+  assert.equal(MockWebSocket.instances.length, base + 3);
+
+  await ws.detach();
+}
+
 async function main() {
   globalThis.WebSocket = MockWebSocket;
   try {
@@ -320,6 +430,10 @@ async function main() {
     await checkErrorFallback(Ws);
     await checkReconnectMax(Ws);
     await checkHeartbeatAlive(Ws);
+    await checkConnectClearsHeartbeatTimeout(Ws);
+    await checkSafeUrl(Ws);
+    await checkCloseInOnReconnect(Ws);
+    await checkOpenResetsAttempt(Ws);
     console.log('ws check OK');
   } finally {
     rmSync(outDir, { recursive: true, force: true });
