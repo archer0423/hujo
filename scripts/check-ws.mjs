@@ -132,7 +132,7 @@ async function checkBasicAndHeartbeat(Ws) {
   await sleep(60);
   assert.ok(s1.sent.includes('hb'));
   // 心跳超时 → 非主动关闭 → 自动重连
-  await sleep(150);
+  await sleep(250);
   assert.ok(MockWebSocket.instances.length >= 2);
   assert.ok(events.some((e) => e[0] === 'close' && e[1] === false));
   assert.ok(events.some((e) => e[0] === 'reconnect' && e[1] === 1 && e[2] === 20));
@@ -204,12 +204,12 @@ async function checkConnectAfterClose(Ws) {
 async function checkConnectCancelsReconnectTimer(Ws) {
   const base = MockWebSocket.instances.length;
   const ws = new Ws();
-  ws.link({ server: 'h', port: 1, reconnect: true, reconnectInterval: 200 });
+  ws.link({ server: 'h', port: 1, reconnect: true, reconnectInterval: 400 });
   await ws.attach();
 
   const e = MockWebSocket.instances[base];
   e.open();
-  // 非主动断开 → 挂起 200ms 重连定时器
+  // 非主动断开 → 挂起 400ms 重连定时器
   e.readyState = 3;
   e.onclose?.({ code: 1006, reason: '' });
   assert.equal(MockWebSocket.instances.length, base + 1);
@@ -217,15 +217,67 @@ async function checkConnectCancelsReconnectTimer(Ws) {
   ws.connect();
   assert.equal(MockWebSocket.instances.length, base + 2);
   const f = MockWebSocket.instances[base + 1];
-  // 新连接在 100ms 后失败 → 新定时器应在 300ms 触发
-  await sleep(100);
+  // 新连接在 200ms 后失败 → 新定时器应在 600ms 触发
+  await sleep(200);
   f.readyState = 3;
   f.onclose?.({ code: 1006, reason: '' });
-  // 250ms 时旧定时器（200ms）若未取消已提前建连
-  await sleep(150);
+  // 500ms 时旧定时器（400ms）若未取消已提前建连
+  await sleep(300);
   assert.equal(MockWebSocket.instances.length, base + 2);
-  await sleep(80);
+  await sleep(200);
   assert.equal(MockWebSocket.instances.length, base + 3);
+
+  ws.close();
+  await ws.detach();
+}
+
+async function checkReconnectMax(Ws) {
+  const base = MockWebSocket.instances.length;
+  const ws = new Ws();
+  ws.link({ server: 'h', port: 1, reconnect: true, reconnectInterval: 10, reconnectMax: 1 });
+  await ws.attach();
+
+  const a = MockWebSocket.instances[base];
+  a.open();
+  // 第一次断开 → 重连一次
+  a.readyState = 3;
+  a.onclose?.({ code: 1006, reason: '' });
+  await sleep(40);
+  assert.equal(MockWebSocket.instances.length, base + 2);
+
+  // 重连后的连接再断开 → 达到上限不再重连
+  const b = MockWebSocket.instances[base + 1];
+  b.readyState = 3;
+  b.onclose?.({ code: 1006, reason: '' });
+  await sleep(40);
+  assert.equal(MockWebSocket.instances.length, base + 2);
+
+  await ws.detach();
+}
+
+async function checkHeartbeatAlive(Ws) {
+  const base = MockWebSocket.instances.length;
+  const payload = new Uint8Array([1, 2, 3]).buffer;
+  const ws = new Ws();
+  ws.link({
+    server: 'h',
+    port: 1,
+    heartbeatInterval: 30,
+    heartbeatPayload: payload,
+    heartbeatTimeout: 80
+  });
+  await ws.attach();
+
+  const s = MockWebSocket.instances[base];
+  s.open();
+  // 持续回消息：心跳超时不应触发
+  for (let i = 0; i < 6; i++) {
+    await sleep(25);
+    s.message('pong');
+  }
+  assert.equal(MockWebSocket.instances.length, base + 1);
+  assert.equal(ws.connected, true);
+  assert.ok(s.sent.includes(payload));
 
   ws.close();
   await ws.detach();
@@ -239,7 +291,7 @@ async function checkErrorFallback(Ws) {
     server: 'h',
     port: 1,
     reconnect: true,
-    reconnectInterval: 20,
+    reconnectInterval: 30,
     onError: () => errorCount++
   });
   await ws.attach();
@@ -250,7 +302,7 @@ async function checkErrorFallback(Ws) {
   x.onerror?.({});
   assert.equal(errorCount, 1);
   assert.equal(x.closeCalls, 1);
-  await sleep(40);
+  await sleep(80);
   assert.equal(MockWebSocket.instances.length, base + 2);
 
   ws.close();
@@ -266,6 +318,8 @@ async function main() {
     await checkConnectAfterClose(Ws);
     await checkConnectCancelsReconnectTimer(Ws);
     await checkErrorFallback(Ws);
+    await checkReconnectMax(Ws);
+    await checkHeartbeatAlive(Ws);
     console.log('ws check OK');
   } finally {
     rmSync(outDir, { recursive: true, force: true });

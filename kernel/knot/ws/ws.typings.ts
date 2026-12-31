@@ -94,8 +94,8 @@ export interface WsOptions extends KnotOptions {
   reconnectMax?: number;
   /** 心跳间隔（毫秒，<= 0 关闭心跳） */
   heartbeatInterval?: number;
-  /** 心跳内容（缺省 'ping'） */
-  heartbeatPayload?: string;
+  /** 心跳内容（文本或二进制，缺省 'ping'） */
+  heartbeatPayload?: WsRaw;
   /** 心跳超时（毫秒，发出心跳后超过该时间未收到任何消息判定断线；<= 0 关闭检测） */
   heartbeatTimeout?: number;
   /** 打开回调 */

@@ -84,11 +84,8 @@ export class Ws extends Knot<WsOptions> implements WsApi {
       this.__socket = undefined;
     }
 
-    if (this.__reconnectTimer !== undefined) {
-      clearTimeout(this.__reconnectTimer);
-      this.__reconnectTimer = undefined;
-    }
-
+    // 清理旧连接的挂起定时器（重连与心跳超时）
+    this.__clearTimers();
     this.__attempt = 0;
     this.__manual = false;
     this.__open();
@@ -119,7 +116,7 @@ export class Ws extends Knot<WsOptions> implements WsApi {
     const encoder = this.options.encoder ?? this.__encode;
     const [raw, encodeErr] = RunSync(encoder, undefined, data);
     if (encodeErr !== undefined || raw === undefined) {
-      this.logger.error('消息编码失败');
+      this.logger.error('消息编码失败', encodeErr);
       return false;
     }
 
@@ -165,11 +162,12 @@ export class Ws extends Knot<WsOptions> implements WsApi {
    */
   private __open(): void {
     const url = this.url;
+    const safeUrl = this.__safeUrl;
     const [socket, err] = RunSync(() => new WebSocket(url));
     if (err !== undefined || socket === undefined) {
       this.__socket = undefined;
-      this.logger.error(`创建连接失败：${url}`);
-      this.__emitError(err ?? new Error(`WebSocket 创建失败：${url}`));
+      this.logger.error(`创建连接失败：${safeUrl}`, err);
+      this.__emitError(err ?? new Error(`WebSocket 创建失败：${safeUrl}`));
       this.__scheduleReconnect();
       return;
     }
@@ -202,7 +200,7 @@ export class Ws extends Knot<WsOptions> implements WsApi {
       const decoder = this.options.decoder ?? this.__decode;
       const [data, decodeErr] = RunSync(decoder, undefined, ev.data as WsRaw);
       if (decodeErr !== undefined) {
-        this.logger.error('消息解码失败');
+        this.logger.error('消息解码失败', decodeErr);
         return;
       }
 
@@ -217,12 +215,12 @@ export class Ws extends Knot<WsOptions> implements WsApi {
         return;
       }
 
-      this.__emitError(new Error(`WebSocket 连接错误：${url}`));
+      this.__emitError(new Error(`WebSocket 连接错误：${safeUrl}`));
       // 部分小游戏运行时错误后不触发 onclose，主动关闭以进入重连流程
       if (socket.readyState !== READY_CLOSED) {
         const [, closeErr] = RunSync(socket.close, socket);
         if (closeErr !== undefined) {
-          this.logger.warn('错误后关闭连接失败');
+          this.logger.warn('错误后关闭连接失败', closeErr);
         }
       }
     };
@@ -271,12 +269,8 @@ export class Ws extends Knot<WsOptions> implements WsApi {
     const base = this.options.reconnectInterval ?? DEFAULT_RECONNECT_INTERVAL;
     const cap = this.options.reconnectMaxInterval ?? DEFAULT_RECONNECT_MAX_INTERVAL;
     const delay = Math.min(base * 2 ** (this.__attempt - 1), cap);
-    const info: WsReconnectInfo = { url: this.url, attempt: this.__attempt, delay };
-    const onReconnect = this.options.onReconnect;
-    if (onReconnect !== undefined) {
-      this.__invoke(onReconnect, info, 'onReconnect');
-    }
 
+    // 先设置定时器再回调：回调内 close()/connect() 能取消本次重连
     this.__reconnectTimer = setTimeout(() => {
       this.__reconnectTimer = undefined;
       if (this.__manual || this.__socket !== undefined) {
@@ -285,6 +279,12 @@ export class Ws extends Knot<WsOptions> implements WsApi {
 
       this.__open();
     }, delay);
+
+    const info: WsReconnectInfo = { url: this.url, attempt: this.__attempt, delay };
+    const onReconnect = this.options.onReconnect;
+    if (onReconnect !== undefined) {
+      this.__invoke(onReconnect, info, 'onReconnect');
+    }
   }
 
   /**
@@ -345,11 +345,16 @@ export class Ws extends Knot<WsOptions> implements WsApi {
 
     const [, err] = RunSync(socket.send, socket, data);
     if (err !== undefined) {
-      this.logger.error('发送失败');
+      this.logger.error('发送失败', err);
       return false;
     }
 
     return true;
+  }
+
+  /** 脱敏后的地址（去掉查询串与锚点，避免 token 进入日志） */
+  private get __safeUrl(): string {
+    return this.url.split(/[?#]/)[0];
   }
 
   /**
@@ -441,7 +446,7 @@ export class Ws extends Knot<WsOptions> implements WsApi {
   private __invoke<A>(fn: (arg: A) => void, arg: A, name: string): void {
     const [, err] = RunSync(fn, undefined, arg);
     if (err !== undefined) {
-      this.logger.error(`回调 ${name} 执行失败`);
+      this.logger.error(`回调 ${name} 执行失败`, err);
     }
   }
 }

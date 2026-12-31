@@ -91,7 +91,7 @@ ioc.register(Ws, {
   reconnectMaxInterval: 30000, // 退避上限（毫秒）
   reconnectMax: 10,            // 最大重连次数，缺省不限制
   heartbeatInterval: 10000,    // 心跳间隔（毫秒），<= 0 关闭
-  heartbeatPayload: 'ping',    // 心跳内容，缺省 'ping'
+  heartbeatPayload: 'ping',    // 心跳内容（文本或 ArrayBuffer），缺省 'ping'
   heartbeatTimeout: 5000,      // 发出心跳后未收到消息的超时（毫秒），<= 0 不检测
   onOpen: () => {},
   onMessage: (data) => {},
@@ -127,9 +127,11 @@ await ioc.attach(app);
 ## 注意事项
 
 - **发送前判连接** — `send` 未连接时直接返回 `false`，不做离线缓冲；需要排队发送请由业务层在 `onOpen` 后发起。
-- **心跳内容不经 encoder** — `heartbeatPayload` 为原始文本，直接写入 socket，业务无需关心其封包格式。
+- **心跳内容不经 encoder** — `heartbeatPayload` 为原始文本或二进制（`ArrayBuffer`），直接写入 socket，业务无需关心其封包格式。
 - **心跳内容由业务定义** — 结点只负责定时发送 `heartbeatPayload` 与超时检测；服务端需对该内容返回任意消息（如 `pong`）才能维持连接存活判定。
 - **小游戏事件字段差异** — `onclose` 事件的 `code/reason` 在个别运行时可能缺失，缺省回退为 `0 / ''`。
 - **主动关闭后立即重连** — `close()` 后立刻 `connect()` 会丢弃 CLOSING 的旧连接并新建，旧连接迟到的 `onclose` 被守卫忽略，不会再触发 `onClose`。
 - **自检脚本** — `node scripts/check-ws.mjs`（或 `npm run check:ws`）用 mock `WebSocket` 覆盖重连、心跳、重入场景。
 - **重连成功重置计数** — `reconnectMax` 约束的是连续失败次数；连接成功后计数清零。
+- **调用时机** — `connect()`/`close()`/`send()` 应在 `attach` 之后调用（`link` 前访问 `options` 会抛错）。
+- **日志脱敏** — 创建失败、连接错误等日志与错误信息会去掉 `path` 中的查询串与锚点，避免 token 进入日志；回调中的 `url` 仍为完整地址。
