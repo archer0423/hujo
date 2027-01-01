@@ -10,6 +10,14 @@
 
 // cord
 export * from './cord/action';
+export * from './cord/avoid/cost';
+export * from './cord/avoid/dynamic';
+export * from './cord/avoid/manager';
+export * from './cord/avoid/orca';
+export * from './cord/avoid/rvo2';
+export * from './cord/avoid/strategy';
+export * from './cord/avoid/typings';
+export * from './cord/avoid/vo';
 export * from './cord/doubly-linked-list';
 export * from './cord/fsm/fsm.async';
 export * from './cord/fsm/fsm.sync';

@@ -31,6 +31,7 @@
 | 源码目录 / 文件 | 文档 |
 | --- | --- |
 | `kernel/cord/action.ts` | [Action — 动作封装](action.md) |
+| `kernel/cord/avoid/` | [Avoid — 自动避障模块](avoid.md) |
 | `kernel/cord/doubly-linked-list.ts` | [DoublyLinkedList — 双向链表](doubly-linked-list.md) |
 | `kernel/cord/fsm/` | [FSM — 状态机模块](fsm.md) |
 | `kernel/cord/linked-list.ts` | [LinkedList — 单向链表](linked-list.md) |
