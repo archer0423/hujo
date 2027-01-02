@@ -13,12 +13,19 @@ import type { AVLocalAgent, AVLocalOptions, AVVec2 } from './typings';
 /** 向量夹紧到最大长度，非法分量按 0 处理 */
 export function avClampVec(v: AVVec2, maxSpeed: number): AVVec2 {
   const limit = Number.isFinite(maxSpeed) && maxSpeed > 0 ? maxSpeed : 0;
-  if (limit <= 0) return { x: 0, y: 0 };
+  if (limit <= 0) {
+    return { x: 0, y: 0 };
+  }
+
   const x = Number.isFinite(v.x) ? v.x : 0;
   const y = Number.isFinite(v.y) ? v.y : 0;
   const lenSq = x * x + y * y;
-  if (!Number.isFinite(lenSq)) return { x: 0, y: 0 };
-  if (lenSq <= limit * limit) return { x, y };
+  if (!Number.isFinite(lenSq)) {
+    return { x: 0, y: 0 };
+  }
+  if (lenSq <= limit * limit) {
+    return { x, y };
+  }
   const scale = limit / Math.sqrt(lenSq);
   return { x: x * scale, y: y * scale };
 }
@@ -37,7 +44,9 @@ export function avDot(a: AVVec2, b: AVVec2): number {
 
 /** 判断邻居是否为自身 */
 export function avIsSelf(agent: AVLocalAgent, neighbor: AVLocalAgent): boolean {
-  if (neighbor === agent) return true;
+  if (neighbor === agent) {
+    return true;
+  }
   return agent.id !== undefined && neighbor.id !== undefined && agent.id === neighbor.id;
 }
 
@@ -53,14 +62,22 @@ export function avCollisionTime(
 ): number {
   const c = avLengthSq(relPos) - radius * radius;
   const dotPV = avDot(relPos, relVel);
-  if (c <= 0) return dotPV >= 0 ? Infinity : 0;
+  if (c <= 0) {
+    return dotPV >= 0 ? Infinity : 0;
+  }
   const a = avLengthSq(relVel);
-  if (a <= 1e-12) return Infinity;
+  if (a <= 1e-12) {
+    return Infinity;
+  }
   const b = 2 * dotPV;
   const discriminant = b * b - 4 * a * c;
-  if (discriminant < 0) return Infinity;
+  if (discriminant < 0) {
+    return Infinity;
+  }
   const t = (-b - Math.sqrt(discriminant)) / (2 * a);
-  if (t < 0 || t > horizon) return Infinity;
+  if (t < 0 || t > horizon) {
+    return Infinity;
+  }
   return t;
 }
 
@@ -72,14 +89,15 @@ export function avSampleLocalVelocity(
   reciprocal: boolean
 ): AVVec2 {
   const maxSpeed = Number.isFinite(agent.maxSpeed) && agent.maxSpeed > 0 ? agent.maxSpeed : 0;
-  if (maxSpeed <= 0) return { x: 0, y: 0 };
+  if (maxSpeed <= 0) {
+    return { x: 0, y: 0 };
+  }
   const pref = avClampVec(agent.prefVelocity, maxSpeed);
   const horizon =
     Number.isFinite(options?.timeHorizon) && options!.timeHorizon! > 0 ? options!.timeHorizon! : 2;
   const rawSamples = options?.sampleCount;
   const sampleCount =
     Number.isFinite(rawSamples) && rawSamples! >= 8 ? Math.floor(rawSamples!) : 32;
-
   const candidates: AVVec2[] = [pref, { x: 0, y: 0 }, avClampVec(agent.velocity, maxSpeed)];
   const radii = [maxSpeed, maxSpeed * 0.5];
   for (let i = 0; i < sampleCount; i++) {

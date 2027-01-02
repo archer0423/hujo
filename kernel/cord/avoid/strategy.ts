@@ -61,7 +61,10 @@ export abstract class AVLocalStrategy extends AVStrategy {
 
   /** 同时为所有角色计算速度并推进位置与速度 */
   public step(agents: AVLocalAgent[], dt: number, options?: AVLocalOptions): void {
-    if (!Number.isFinite(dt) || dt <= 0) throw new RangeError('时间步长必须为正数');
+    if (!Number.isFinite(dt) || dt <= 0) {
+      throw new RangeError('时间步长必须为正数');
+    }
+
     const merged: AVLocalOptions = { ...options, dt };
     const nextVelocities = agents.map((agent) => this.computeVelocity(agent, agents, merged));
     for (let i = 0; i < agents.length; i++) {

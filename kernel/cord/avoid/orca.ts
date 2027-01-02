@@ -30,28 +30,33 @@ export class AVORCAStrategy extends AVLocalStrategy {
     options?: AVLocalOptions
   ): AVVec2 {
     const maxSpeed = Number.isFinite(agent.maxSpeed) && agent.maxSpeed > 0 ? agent.maxSpeed : 0;
-    if (maxSpeed <= 0) return { x: 0, y: 0 };
+    if (maxSpeed <= 0) {
+      return { x: 0, y: 0 };
+    }
     const dt = Number.isFinite(options?.dt) && options!.dt! > 0 ? options!.dt! : 0.25;
     const horizon =
       Number.isFinite(options?.timeHorizon) && options!.timeHorizon! > 0
         ? options!.timeHorizon!
         : 2;
     const pref = avClampVec(agent.prefVelocity, maxSpeed);
-
     const lines: AVLine[] = [];
     for (const neighbor of neighbors) {
       if (avIsSelf(agent, neighbor)) continue;
       const line = this.__computeLine(agent, neighbor, horizon, dt);
       if (line !== null) lines.push(line);
     }
-    if (lines.length === 0) return pref;
+    if (lines.length === 0) {
+      return pref;
+    }
 
     const result: AVVec2 = { x: pref.x, y: pref.y };
     const failedLine = this.__linearProgram2(lines, maxSpeed, pref, false, result);
     if (failedLine < lines.length) {
       this.__linearProgram3(lines, failedLine, maxSpeed, result);
     }
-    if (!Number.isFinite(result.x) || !Number.isFinite(result.y)) return pref;
+    if (!Number.isFinite(result.x) || !Number.isFinite(result.y)) {
+      return pref;
+    }
     return avClampVec(result, maxSpeed);
   }
 
@@ -72,7 +77,9 @@ export class AVORCAStrategy extends AVLocalStrategy {
     };
     const distSq = avLengthSq(relPos);
     const radiusSum = Math.max(0, agent.radius) + Math.max(0, neighbor.radius);
-    if (radiusSum <= 0 || !Number.isFinite(distSq)) return null;
+    if (radiusSum <= 0 || !Number.isFinite(distSq)) {
+      return null;
+    }
     const radiusSq = radiusSum * radiusSum;
 
     let direction: AVVec2;
@@ -192,7 +199,9 @@ export class AVORCAStrategy extends AVLocalStrategy {
     const line = lines[lineNo];
     const dotProduct = avDot(line.point, line.direction);
     const discriminant = dotProduct * dotProduct + radius * radius - avLengthSq(line.point);
-    if (discriminant < 0) return false;
+    if (discriminant < 0) {
+      return false;
+    }
     const sqrtDiscriminant = Math.sqrt(discriminant);
     let tLeft = -dotProduct - sqrtDiscriminant;
     let tRight = -dotProduct + sqrtDiscriminant;
@@ -205,7 +214,9 @@ export class AVORCAStrategy extends AVLocalStrategy {
         y: line.point.y - other.point.y
       });
       if (Math.abs(denominator) <= AV_ORCA_EPSILON) {
-        if (numerator < 0) return false;
+        if (numerator < 0) {
+          return false;
+        }
         continue;
       }
       const t = numerator / denominator;
@@ -214,7 +225,9 @@ export class AVORCAStrategy extends AVLocalStrategy {
       } else if (t > tLeft) {
         tLeft = t;
       }
-      if (tLeft > tRight) return false;
+      if (tLeft > tRight) {
+        return false;
+      }
     }
 
     if (directionOpt) {
@@ -226,7 +239,7 @@ export class AVORCAStrategy extends AVLocalStrategy {
         x: optVelocity.x - line.point.x,
         y: optVelocity.y - line.point.y
       });
-      const t = rawT < tLeft ? tLeft : rawT > tRight ? tRight : rawT;
+      const t = Math.max(tLeft, Math.min(tRight, rawT));
       result.x = line.point.x + t * line.direction.x;
       result.y = line.point.y + t * line.direction.y;
     }

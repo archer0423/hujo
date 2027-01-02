@@ -22,20 +22,38 @@ export class AVCostStrategy extends AVGridStrategy {
 
   // public
   public setPenalty(row: number, col: number, penalty: number): this {
-    if (!Number.isFinite(penalty) || penalty < 0) throw new RangeError('避障代价必须为非负有限数');
+    if (!Number.isFinite(penalty) || penalty < 0) {
+      throw new RangeError('避障代价必须为非负有限数');
+    }
+
     const key = this.__key(row, col);
-    if (penalty === 0) this.__penalties.delete(key);
-    else this.__penalties.set(key, penalty);
+    if (penalty === 0) {
+      this.__penalties.delete(key);
+    } else {
+      this.__penalties.set(key, penalty);
+    }
+
     return this;
   }
 
   public addPenalty(row: number, col: number, delta: number): this {
-    if (!Number.isFinite(delta) || delta < 0) throw new RangeError('避障代价增量必须为非负有限数');
+    if (!Number.isFinite(delta) || delta < 0) {
+      throw new RangeError('避障代价增量必须为非负有限数');
+    }
+
     const key = this.__key(row, col);
     const next = (this.__penalties.get(key) ?? 0) + delta;
-    if (!Number.isFinite(next)) throw new RangeError('避障代价溢出');
-    if (next === 0) this.__penalties.delete(key);
-    else this.__penalties.set(key, next);
+
+    if (!Number.isFinite(next)) {
+      throw new RangeError('避障代价溢出');
+    }
+
+    if (next === 0) {
+      this.__penalties.delete(key);
+    } else {
+      this.__penalties.set(key, next);
+    }
+
     return this;
   }
 

@@ -17,24 +17,44 @@ export class AVManager {
   // public
   /** 注册策略；名称重复时抛错 */
   public register(strategy: AVStrategy): this {
-    if (!(strategy instanceof AVStrategy)) throw new TypeError('避障策略必须是 AVStrategy 实例');
-    if (this.__strategies.has(strategy.name)) throw new Error(`避障策略已注册: ${strategy.name}`);
+    if (!(strategy instanceof AVStrategy)) {
+      throw new TypeError('避障策略必须是 AVStrategy 实例');
+    }
+
+    if (this.__strategies.has(strategy.name)) {
+      throw new Error(`避障策略已注册: ${strategy.name}`);
+    }
+
     this.__strategies.set(strategy.name, strategy);
-    if (this.__activeName === null) this.__activeName = strategy.name;
+
+    if (this.__activeName === null) {
+      this.__activeName = strategy.name;
+    }
+
     return this;
   }
 
   /** 选择当前生效的策略 */
   public use(name: string): this {
-    if (!this.__strategies.has(name)) throw new Error(`未找到避障策略: ${name}`);
+    if (!this.__strategies.has(name)) {
+      throw new Error(`未找到避障策略: ${name}`);
+    }
+
     this.__activeName = name;
+
     return this;
   }
 
   /** 移除已注册策略；若移除的是当前策略，则当前策略置空 */
   public unregister(name: string): boolean {
-    if (!this.__strategies.delete(name)) return false;
-    if (this.__activeName === name) this.__activeName = null;
+    if (!this.__strategies.delete(name)) {
+      return false;
+    }
+
+    if (this.__activeName === name) {
+      this.__activeName = null;
+    }
+
     return true;
   }
 
@@ -63,7 +83,9 @@ export class AVManager {
 
   /** 重置所有已注册策略的内部状态 */
   public reset(): void {
-    for (const strategy of this.__strategies.values()) strategy.reset();
+    for (const strategy of this.__strategies.values()) {
+      strategy.reset();
+    }
   }
 
   public get activeName(): string | null {
@@ -71,7 +93,11 @@ export class AVManager {
   }
 
   public get active(): AVStrategy | null {
-    return this.__activeName === null ? null : (this.__strategies.get(this.__activeName) ?? null);
+    if (this.__activeName == null) {
+      return null;
+    }
+
+    return this.__strategies.get(this.__activeName) ?? null;
   }
 
   /** 使用当前网格策略寻路；当前策略不是网格策略时抛错 */
@@ -99,11 +125,15 @@ export class AVManager {
   // private
   private __require(kind: AVStrategyKind): AVStrategy {
     const strategy = this.active;
-    if (strategy === null) throw new Error('未选择避障策略');
+    if (strategy === null) {
+      throw new Error('未选择避障策略');
+    }
+
     if (strategy.kind !== kind) {
       const expected = kind === 'grid' ? '网格' : '局部';
       throw new Error(`当前避障策略不是${expected}策略: ${strategy.name}`);
     }
+
     return strategy;
   }
 
