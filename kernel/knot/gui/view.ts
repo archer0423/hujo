@@ -17,10 +17,10 @@ import { QuickBindClick, QuickUnbindAllClick } from '../../skill/click';
 import { QuickBindHold, QuickUnbindAllHold } from '../../skill/hold';
 import { BuildSchema } from '../../skill/nood';
 import { QuickBindPress, QuickUnbindAllPress } from '../../skill/press';
+import { Hovering } from '../hovering/hovering';
 import { Gui } from './gui';
 import type { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
 import type { GuiViewApi, OneClick, OneHold, OneHover, OnePress } from './view.typings';
-import { Hovering } from '../hovering/hovering';
 
 /**
  * Presenter (MVP:P)
@@ -116,7 +116,7 @@ export abstract class GuiView<S extends GuiSchema = GuiSchema> implements GuiVie
   public constructor(
     node: Node,
     struct: GuiStructSchema,
-    presenter: Constructor<GuiPresenter<GuiView>>,
+    presenter: Constructor<GuiPresenter<GuiView>>
   ) {
     this.root = node;
     this.__struct = struct;
@@ -136,7 +136,7 @@ export abstract class GuiView<S extends GuiSchema = GuiSchema> implements GuiVie
         clicker: presenter._onClick,
         thisPtr: presenter,
         args: [code],
-        ...options,
+        ...options
       });
     });
   }
@@ -154,7 +154,7 @@ export abstract class GuiView<S extends GuiSchema = GuiSchema> implements GuiVie
         press: presenter._onPress,
         thisPtr: presenter,
         args: [code],
-        ...options,
+        ...options
       });
     });
   }
@@ -172,7 +172,7 @@ export abstract class GuiView<S extends GuiSchema = GuiSchema> implements GuiVie
         holder: presenter._onHold,
         thisPtr: presenter,
         args: [code],
-        ...options,
+        ...options
       });
     });
   }
@@ -189,7 +189,7 @@ export abstract class GuiView<S extends GuiSchema = GuiSchema> implements GuiVie
       hovering.addTarget(target, {
         alias: code,
         onHover: presenter._onHover,
-        thisPtr: presenter,
+        thisPtr: presenter
       });
     });
   }

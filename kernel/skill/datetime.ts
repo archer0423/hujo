@@ -47,7 +47,7 @@ export const TIME = {
     /**  1 周 */
     WEEK: 604_800_000,
     /** 1 月（按30天计算） */
-    MONTH: 2_592_000_000,
+    MONTH: 2_592_000_000
   },
   /** 以秒计 */
   SEC: {
@@ -66,8 +66,8 @@ export const TIME = {
     /**  1 周 */
     WEEK: 604_800,
     /** 1 月（按30天计算） */
-    MONTH: 2_592_000,
-  },
+    MONTH: 2_592_000
+  }
 } as const;
 
 /**
@@ -283,7 +283,7 @@ export function ParseDate(d?: Date): {
     m: MinuteOf(d),
     s: SecondOf(d),
     ms: MillisecondOf(d),
-    ts: TimeOf(d),
+    ts: TimeOf(d)
   };
 }
 
@@ -339,8 +339,8 @@ export function FmtTime(
     day: '天',
     hour: '时',
     minute: '分',
-    second: '秒',
-  },
+    second: '秒'
+  }
 ): {
   days: number;
   hours: number;
@@ -413,7 +413,7 @@ export async function Wait<R = unknown>(
 export function Throttle(
   handle: TimeConsuming<unknown[], unknown>,
   context = {},
-  delay: number = 500,
+  delay: number = 500
 ): TimeThrottled {
   let lastTime = 0; // 记录上次执行时间
   return (...args: unknown[]) => {
@@ -440,7 +440,7 @@ export function Throttle(
 export function Debounce(
   handle: TimeConsuming<unknown[], unknown>,
   context = {},
-  delay: number = 500,
+  delay: number = 500
 ): TimeDebounced {
   let timer: ReturnType<typeof setTimeout>;
   const debounced = (...args: unknown[]) => {

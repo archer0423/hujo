@@ -8,9 +8,9 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import type { PFAgentConfig, PFGrid } from './typings';
 import { PFAgent } from './agent';
 import { PFHeap } from './heap';
+import type { PFAgentConfig, PFGrid } from './typings';
 
 /**
  * 双向 A*
@@ -37,12 +37,7 @@ export class PFBidirectionalAgent extends PFAgent {
 
   // protected
 
-  protected _search(
-    start: PFGrid,
-    end: PFGrid,
-    startKey: number,
-    endKey: number
-  ): PFGrid[] | null {
+  protected _search(start: PFGrid, end: PFGrid, startKey: number, endKey: number): PFGrid[] | null {
     // 1. 准备本次查询: 取地图配置、全图最小权重与新的查询编号
     //    用查询编号同时标记正反两侧的访问状态, 避免每次寻路都清空整张表
     const { rows, cols, grids } = this._cfg;

@@ -29,7 +29,7 @@ export function Watch<H extends object>(host: H, listener: (p: keyof H, v: any, 
       ctx[p] = newValue;
       listener(p as keyof H, newValue, oldValue);
       return true;
-    },
+    }
   });
 }
 
@@ -43,7 +43,7 @@ export function Watch<H extends object>(host: H, listener: (p: keyof H, v: any, 
 export function WatchProperty<H extends object>(
   host: H,
   property: keyof H,
-  listener: (v: any, o: any) => void,
+  listener: (v: any, o: any) => void
 ) {
   return Watch(host, (p, v, o) => {
     if (p === property) {

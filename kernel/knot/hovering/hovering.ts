@@ -8,13 +8,13 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { Node, type EventMouse, type Vec2, v2, UITransform } from 'cc';
+import { type EventMouse, Node, UITransform, type Vec2, v2 } from 'cc';
 
 import { Knot } from '../../core/knot';
-import type { HoveringOptions, HoveringKnotApi, HoveringHandler } from './hovering.typings';
-import type { LauncherApi } from '../launcher/launcher.typings';
-import { QuickInvoke } from '../../skill/invoker';
 import { Debounce, type TimeDebounced } from '../../skill/datetime';
+import { QuickInvoke } from '../../skill/invoker';
+import type { LauncherApi } from '../launcher/launcher.typings';
+import type { HoveringHandler, HoveringKnotApi, HoveringOptions } from './hovering.typings';
 
 /** 节点上有这些监听，说明它会“吃掉”输入，应视为遮挡者 */
 const CONSUME_EVENTS = [
@@ -24,7 +24,7 @@ const CONSUME_EVENTS = [
   Node.EventType.TOUCH_CANCEL,
   Node.EventType.MOUSE_DOWN,
   Node.EventType.MOUSE_UP,
-  Node.EventType.MOUSE_WHEEL,
+  Node.EventType.MOUSE_WHEEL
 ];
 
 /**

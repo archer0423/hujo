@@ -43,7 +43,7 @@ export class Launcher extends Knot<LauncherOptions> implements LauncherApi {
     /** 应用低内存告警 */
     LOW_MEMORY: 'app@low-memory',
     /** 场景启动 */
-    STAGE_READY: 'app@stage-ready',
+    STAGE_READY: 'app@stage-ready'
   } as const;
 
   // public
@@ -125,8 +125,8 @@ export class Launcher extends Knot<LauncherOptions> implements LauncherApi {
         Version: '1.0.0',
         Build: Build.Dev,
         Language: [sys.Language.CHINESE, sys.Language.ENGLISH],
-        Workspace: 'default',
-      },
+        Workspace: 'default'
+      }
     ) as LauncherOptions;
 
     const { build, allowedUrlKeys } = options;

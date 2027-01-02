@@ -20,7 +20,7 @@ export enum SentryErrorType {
   /** Promise 拒绝 */
   Promise = 'promise',
   /** 原生错误 */
-  Native = 'native',
+  Native = 'native'
 }
 
 /** 哨兵统计 */

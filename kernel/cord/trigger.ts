@@ -30,7 +30,7 @@ export class Trigger {
     private __handler: Handler,
     private __ctx: unknown,
     private __once: boolean = false,
-    private __args: unknown[] = [],
+    private __args: unknown[] = []
   ) {
     // 直传的数组引用可能被外部变异，构造时快照隔离
     this.__args = __args.slice();
@@ -229,7 +229,7 @@ export class Triggers {
       }
     }
     this.__container = this.__container.filter(
-      (trigger) => trigger.isValid && !firedOnce.has(trigger),
+      (trigger) => trigger.isValid && !firedOnce.has(trigger)
     );
     return executed;
   }

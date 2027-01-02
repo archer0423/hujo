@@ -41,7 +41,7 @@ import type {
   UITransform,
   VideoPlayer,
   WebView,
-  Widget,
+  Widget
 } from 'cc';
 import { js } from 'cc';
 
@@ -78,7 +78,7 @@ const uiPropsAlias: Record<string, string> = {
   Skeleton: 'spine',
   ArmatureDisplay: 'loong',
   Sorting2D: 'sorting2d',
-  RigidBody2D: 'body2d',
+  RigidBody2D: 'body2d'
 } as const;
 
 /** UI 组件 */
@@ -155,7 +155,7 @@ export function GetUiProps(node: Node): Partial<UiProps> {
  */
 export function BuildSchema(
   root: Node,
-  struct: Record<string, [path: string, ctor: Constructor<Node | Component>]>,
+  struct: Record<string, [path: string, ctor: Constructor<Node | Component>]>
 ) {
   const schema: Record<string, Node | Component | undefined> = {};
   for (const alias in struct) {

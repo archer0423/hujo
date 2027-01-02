@@ -42,7 +42,7 @@ export enum GuiLayer {
   /** 紧急模态弹窗层（三级界面，小窗，维护通知，网络断开） */
   Alert,
   /** 顶层 */
-  Top,
+  Top
 }
 
 /** Gui 视图结构构造 */

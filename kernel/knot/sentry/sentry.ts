@@ -35,7 +35,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       total: 0,
       javascript: 0,
       promise: 0,
-      native: 0,
+      native: 0
     };
   }
 
@@ -127,7 +127,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       stack: event.error?.stack,
       filename: event.filename,
       lineno: event.lineno,
-      colno: event.colno,
+      colno: event.colno
     });
   }
 
@@ -155,7 +155,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
     this.__report(SentryErrorType.Promise, {
       type: SentryErrorType.Promise,
       message: message,
-      stack: stack,
+      stack: stack
     });
   }
 
@@ -170,7 +170,7 @@ export class Sentry extends Knot<SentryOptions> implements SentryApi {
       message: msg,
       filename: name,
       lineno: line,
-      stack: stack,
+      stack: stack
     });
   }
 

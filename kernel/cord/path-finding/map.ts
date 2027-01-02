@@ -9,10 +9,10 @@
  *******************************************/
 
 import type { Constructor } from 'cc';
-import type { PFGrid, PFMapConfig } from './typings';
-import { PFAgent } from './agent';
+import type { PFAgent } from './agent';
 import { PFAStarAgent } from './astar';
 import { PFBidirectionalAgent } from './bidirectional';
+import type { PFGrid, PFMapConfig } from './typings';
 
 /**
  * 地图

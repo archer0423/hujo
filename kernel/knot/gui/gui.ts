@@ -78,7 +78,7 @@ export class Gui extends Knot<GuiOptions> implements GuiApi {
       'load',
       'transition',
       'alert',
-      'top',
+      'top'
     ];
   }
 

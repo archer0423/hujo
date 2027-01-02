@@ -58,7 +58,7 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
       aborted: 0,
       loaded: 0,
       error: 0,
-      total: 0,
+      total: 0
     };
     for (const [, req] of this.__requests) {
       stats.total++;
@@ -104,7 +104,7 @@ export class CargoDynamic extends Knot<CargoDynamicOptions> implements CargoDyna
         if (item.state === CargoLoadState.Loading) {
           aborted = true;
         }
-      },
+      }
     };
     item.promise = new Promise<void>((resolve) => {
       this.__load(uri).then((loaded) => {

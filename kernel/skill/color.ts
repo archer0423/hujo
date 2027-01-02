@@ -49,7 +49,7 @@ export function HexToRgb(hex: string): RGB {
   return {
     r: parseInt(value.slice(0, 2), 16),
     g: parseInt(value.slice(2, 4), 16),
-    b: parseInt(value.slice(4, 6), 16),
+    b: parseInt(value.slice(4, 6), 16)
   };
 }
 
@@ -76,7 +76,7 @@ export function HexToRgba(hex: string): RGBA {
     r: parseInt(value.slice(0, 2), 16),
     g: parseInt(value.slice(2, 4), 16),
     b: parseInt(value.slice(4, 6), 16),
-    a: parseInt(value.slice(4, 6), 16),
+    a: parseInt(value.slice(4, 6), 16)
   };
 }
 
@@ -151,7 +151,7 @@ export function HslToRgb({ h, s, l }: HSL): RGB {
   return {
     r: Math.round((rgb[0] + m) * 255),
     g: Math.round((rgb[1] + m) * 255),
-    b: Math.round((rgb[2] + m) * 255),
+    b: Math.round((rgb[2] + m) * 255)
   };
 }
 

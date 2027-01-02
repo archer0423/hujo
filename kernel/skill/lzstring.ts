@@ -535,7 +535,7 @@ const LZString = (() => {
           numBits++;
         }
       }
-    },
+    }
   };
   return mod;
 })();
@@ -659,5 +659,5 @@ export const LZ = {
     } catch {
       return '';
     }
-  },
+  }
 };

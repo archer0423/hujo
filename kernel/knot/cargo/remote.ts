@@ -21,7 +21,7 @@ import {
   sp,
   TextAsset,
   Texture2D,
-  Vec2,
+  Vec2
 } from 'cc';
 
 import { Knot } from '../../core/knot';
@@ -86,13 +86,13 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
         if (item.state === CargoLoadState.Loading) {
           (item as unknown as { __aborted: boolean }).__aborted = true;
         }
-      },
+      }
     };
     Object.defineProperty(item, '__aborted', {
       value: false,
       enumerable: false,
       configurable: true,
-      writable: true,
+      writable: true
     });
 
     switch (type) {
@@ -176,7 +176,7 @@ export class CargoRemote extends Knot<CargoRemoteOptions> implements CargoRemote
       aborted: 0,
       loaded: 0,
       error: 0,
-      total: 0,
+      total: 0
     };
     for (const [, req] of this.__requests) {
       stats.total++;

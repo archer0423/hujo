@@ -20,7 +20,7 @@ import type { CargoGuiURI, GuiLayer } from './gui.typings';
 export type OneClick = [
   btn: Button | Node,
   code: string,
-  options?: Partial<Pick<ClickOptions, 'onResponse' | 'validate' | 'onValidationFail'>>,
+  options?: Partial<Pick<ClickOptions, 'onResponse' | 'validate' | 'onValidationFail'>>
 ];
 
 /** 按下组 */
@@ -29,14 +29,14 @@ export type OnePress = [
   code: string,
   options?: Partial<
     Pick<PressOptions, 'duration' | 'zoom' | 'onResponse' | 'validate' | 'onValidationFail'>
-  >,
+  >
 ];
 
 /** 长按组 */
 export type OneHold = [
   btn: Button | Node,
   code: string,
-  options?: Partial<Pick<HoldOptions, 'activation' | 'increment'>>,
+  options?: Partial<Pick<HoldOptions, 'activation' | 'increment'>>
 ];
 
 /** 悬停组 */

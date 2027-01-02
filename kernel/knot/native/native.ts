@@ -15,7 +15,7 @@ import type {
   NativeApi,
   NativeDataType,
   NativeEventListener,
-  NativeRawData,
+  NativeRawData
 } from './native.typings';
 
 /**

@@ -70,7 +70,9 @@ export class TreeView<T = any> extends VerticalForwardListView<any> {
       .filter((i) => i >= 0 && i < this._roots.length)
       .map((i) => this._roots[i]);
     RemoveIndices(this._roots, indices);
-    removed.forEach((node) => this._forget(node));
+    removed.forEach((node) => {
+      this._forget(node);
+    });
     this._applyRows(true);
   }
 
@@ -371,6 +373,8 @@ export class TreeView<T = any> extends VerticalForwardListView<any> {
     const key = node.key ?? node;
     this._expanded.delete(key);
     this._seen.delete(key);
-    node.children?.forEach((child) => this._forget(child));
+    node.children?.forEach((child) => {
+      this._forget(child);
+    });
   }
 }

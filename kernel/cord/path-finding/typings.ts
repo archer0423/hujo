@@ -23,7 +23,7 @@ export type PFGrid = [
   col: number,
   pass: PFPass,
   visibility: PFVisibility,
-  weight: number,
+  weight: number
 ];
 
 /** 移动方向 (4:四方向 8:八方向) */

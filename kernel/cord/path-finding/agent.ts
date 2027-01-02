@@ -26,7 +26,7 @@ export abstract class PFAgent {
             [0, 1],
             [0, -1],
             [-1, 0],
-            [1, 0],
+            [1, 0]
           ]
         : [
             [-1, 0],
@@ -36,7 +36,7 @@ export abstract class PFAgent {
             [-1, -1],
             [-1, 1],
             [1, -1],
-            [1, 1],
+            [1, 1]
           ];
     // 非正数或非法权重按普通地面 1 处理, 避免零权重把全图启发值打成 0
     let minWeight = Infinity;

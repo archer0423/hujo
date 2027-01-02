@@ -82,7 +82,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     onPostResponse,
     validate,
     onValidationFail,
-    style,
+    style
   } = options;
   let state: TypeState = initialState ?? 'inactive';
 
@@ -161,7 +161,7 @@ export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper 
     thisPtr: undefined,
     onResponse,
     validate,
-    onValidationFail,
+    onValidationFail
   });
 
   syncState(state);

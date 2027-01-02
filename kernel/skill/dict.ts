@@ -83,7 +83,7 @@ export function SetProperty(d: Dict, p: PropertyKey, v: unknown) {
     value: v,
     writable: true,
     configurable: true,
-    enumerable: true,
+    enumerable: true
   });
 
   return true;
@@ -165,14 +165,14 @@ export function EachSymbols<D extends Dict>(d: D, visit: (k: keyof D, v: D[keyof
  */
 export function Mapping<V>(
   d: Dict,
-  mapping: (k: PropertyKey, v: unknown) => V,
+  mapping: (k: PropertyKey, v: unknown) => V
 ): Dict<PropertyKey, V> {
   return GetOwnProperties(d).reduce(
     (o, k) => {
       SetProperty(o, k, mapping(k, d[k]));
       return o;
     },
-    Object.create(null) as Dict<PropertyKey, V>,
+    Object.create(null) as Dict<PropertyKey, V>
   );
 }
 
@@ -250,7 +250,7 @@ export function OverrideBy(
  */
 export function PickProperties<T extends Dict, K extends keyof T>(
   d: T,
-  input: readonly K[],
+  input: readonly K[]
 ): Pick<T, K> {
   return input.reduce((o, p) => {
     if (IsOwnProperty(d, p)) {
@@ -268,7 +268,7 @@ export function PickProperties<T extends Dict, K extends keyof T>(
 export function OmitProperties<T extends Dict, K extends keyof T>(
   d: T,
   list: readonly K[],
-  override: boolean = false,
+  override: boolean = false
 ): Omit<T, K> {
   if (override) {
     list.forEach((key) => {

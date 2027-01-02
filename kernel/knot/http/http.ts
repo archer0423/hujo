@@ -11,8 +11,8 @@
 import { Knot } from '../../core/knot';
 import { RunSync } from '../../skill/might';
 import type {
-  HttpApi,
   HttpAbortCallback,
+  HttpApi,
   HttpMethod,
   HttpOptions,
   HttpParser,
@@ -165,7 +165,9 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
   }
 
   public abortAll(): void {
-    this.__inflight.forEach((item) => item.cancel());
+    this.__inflight.forEach((item) => {
+      item.cancel();
+    });
   }
 
   // protected
@@ -281,7 +283,9 @@ export class Http extends Knot<HttpOptions> implements HttpApi {
       const xhr = new XMLHttpRequest();
       ctl.xhr = xhr;
       xhr.open(method, full);
-      Object.entries(headers).forEach(([name, value]) => xhr.setRequestHeader(name, value));
+      Object.entries(headers).forEach(([name, value]) => {
+        xhr.setRequestHeader(name, value);
+      });
 
       let timedOut = false;
       const timer = setTimeout(() => {
